@@ -14,16 +14,10 @@ window.CAVE3D = (() => {
   const cible = row => Array.from({ length: N }, (_, r) => r === row ? 1 : 0);
   const abscisse = (m, k) => (k - (K - 1) / 2) * m.pas;
 
-  // Regard sur une clayette : presque de face quand elle est rentrée, plus plongeant quand elle sort.
-  // « haut » cale le bord avant de la planche, qui descend régulièrement.
-  function regard(m, r, ouverture) {
-    const oeil = m.oeil + (m.oeilOuvert - m.oeil) * ouverture, bord = m.recul / (m.recul - m.sortie * ouverture);
-    return { oeil, haut: m.marge[1] + m.planches[r] + m.chute * ouverture - oeil * (bord - 1) };
-  }
   // Point de la clayette r (x vers la droite, y vers le fond, z vers le haut) vers l'image.
   function projette(m, r, x, y, z, ouverture = 0) {
-    const f = m.recul / (m.recul + y - m.sortie * ouverture), v = regard(m, r, ouverture);
-    return [m.marge[0] + m.centre + x * f, v.haut - v.oeil - (z - v.oeil) * f, f];
+    const f = m.recul / (m.recul + y - m.sortie * ouverture);
+    return [m.marge[0] + m.centre + x * f, m.marge[1] + m.planches[r] - m.oeil - (z - m.oeil) * f, f];
   }
   // Ce qui est dessiné : cinq clayettes et une bouteille par place occupée, au même décalage que sa clayette.
   function objets(m, places, ouvertures) {
@@ -125,8 +119,8 @@ window.CAVE3D = (() => {
     else if(M<4.5){vec4 s=texture(matieres,vec2(.004+T.x*.992,(1.+T.y*46.)/192.));c=s.rgb*(N.y<-.5?1.02:N.z>.5?1.10:.7);}
     else if(M<5.5)c=vec3(.050,.044,.040);
     else c=vec3(.30,.285,.27)*(.5+.7*jour)+studio(R)*.5;
-    // La lumière baisse vers le fond du meuble, sans jamais cacher le fond des bouteilles.
-    float y=P.y,f=mix(1.,.60,smoothstep(130.,500.,y));f*=mix(1.,.82,smoothstep(-40.,60.,y));
+    // Le fond du meuble est dans l'ombre : la bouteille se découvre en avançant avec sa clayette.
+    float y=P.y,f=mix(1.,.10,smoothstep(130.,330.,y));f*=mix(1.,.82,smoothstep(-40.,60.,y));
     if(M<3.5&&M>.5)c*=dessous;c*=f*(1.-ombre*smoothstep(-20.,60.,y)*.25);c+=c*vec3(.34,.17,.02)*led*smoothstep(0.,.9,N.z)*smoothstep(0.,120.,y);
     sortie=vec4(clamp(c,0.,1.)*eclat+vec3(.012,.010,.009)*(1.-eclat),1.);}`;
 
@@ -148,14 +142,14 @@ window.CAVE3D = (() => {
       if (fin) gl.texParameterf(gl.TEXTURE_2D, fin.TEXTURE_MAX_ANISOTROPY_EXT, 8); };
     const charge = (unite, img) => { gl.activeTexture(gl.TEXTURE0 + unite); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); };
     texture(0, matieres); texture(1, atlas); gl.uniform1i(u.matieres, 0); gl.uniform1i(u.etiquettes, 1);
-    gl.uniform4f(u.ecran, m.width, m.height, m.marge[0] + m.centre, 0); gl.enable(gl.DEPTH_TEST);
+    gl.uniform4f(u.ecran, m.width, m.height, m.marge[0] + m.centre, 0); gl.uniform4f(u.cam, m.recul, m.oeil, m.recul - 500, m.recul + 700); gl.enable(gl.DEPTH_TEST);
     return {
       etiquettes: () => charge(1, atlas),
       dessine(liste, ouvertures) {
         gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         for (const o of liste) {
-          const v = regard(m, o.clayette, ouvertures[o.clayette] || 0), [a, n] = g.blocs[o.type], t = TEINTES[o.couleur || 'Rouge'], b = o.place >= 0, i = b ? o.place : 0;
-          gl.uniform3f(u.decal, o.x, o.avance, b ? m.axe : 0); gl.uniform1f(u.haut, v.haut); gl.uniform4f(u.cam, m.recul, v.oeil, m.recul - 500, m.recul + 700);
+          const [a, n] = g.blocs[o.type], t = TEINTES[o.couleur || 'Rouge'], b = o.place >= 0, i = b ? o.place : 0;
+          gl.uniform3f(u.decal, o.x, o.avance, b ? m.axe : 0); gl.uniform1f(u.haut, m.marge[1] + m.planches[o.clayette]);
           gl.uniform3fv(u.verre, t[0]); gl.uniform3fv(u.lueur, t[1]); gl.uniform3fv(u.capsule, t[2]); gl.uniform1f(u.eclat, o.eclat);
           gl.uniform4f(u.zone, (i % K * TX + 2) / AW, (Math.floor(i / K) * TY + 2) / AH, (TX - 4) / AW, (TY - 4) / AH);
           gl.uniform1f(u.ombre, o.clayette ? ouvertures[o.clayette - 1] : 0); gl.uniform1f(u.led, o.clayette ? .7 : 1);
