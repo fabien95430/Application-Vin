@@ -93,7 +93,7 @@ function cave() {
     detail.innerHTML=`<div class="cave3d-detail-tete"><div><h2>Clayette ${r+1}</h2><p class="sous">${pl(places.filter(Boolean).length,'bouteille')} · ${pl(places.filter(x=>!x).length,'place')} libre${places.filter(x=>!x).length>1?'s':''}</p></div><button class="lien" type="button" data-a="clayette-fermer">Fermer</button></div><div class="cave3d-bouteilles">${places.map((id,k)=>{
       if(!id)return `<button class="cave3d-place-libre" data-a="placer" data-v="${r*6+k}" aria-label="Emplacement libre ${k+1}"><span class="cave3d-plus">+</span><span>Place ${k+1}</span></button>`;
       const vin=vins[id], type=({Rouge:'rouge',Blanc:'blanc',Rosé:'rose',Effervescent:'effervescent'}[vin.couleur]||'rouge');
-      const photo=vin.photo?img(id,'cave3d-vin-image'):`<img class="cave3d-vin-image" src="interface/img/cave3d/debout-${type}.webp" alt="" width="220" height="500">`;
+      const photo=vin.photo?img(id,'cave3d-vin-image'):`<img class="cave3d-vin-image" src="interface/img/cave3d/debout-${type}.webp" alt="" width="440" height="1000">`;
       return `<button class="cave3d-vin" data-a="vin" data-v="${id}" aria-label="${esc(vin.nom)} ${vin.mil}">${photo}<b>${esc(vin.nom)}</b><span>${vin.mil}</span></button>`;
     }).join('')}</div>`;
   };

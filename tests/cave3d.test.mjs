@@ -22,8 +22,9 @@ test('chaque clayette coulisse indépendamment avec ses six bouteilles et se ref
    const shift=opened[i].shift.map((v,k)=>v-closed[i].shift[k]);
    for(let k=0;k<3;k++)assert.ok(Math.abs(shift[k]-(opened[i].row===row?M.delta[k]:0))<1e-8);
   }
-  assert.ok(C.shelfPoint(M,row,1)[0]>C.shelfPoint(M,row,0)[0]);
-  assert.ok(C.shelfPoint(M,row,1)[1]>C.shelfPoint(M,row,0)[1]);
+  assert.ok(Math.abs(C.shelfPoint(M,row,1)[0]-C.shelfPoint(M,row,0)[0])<0.05);
+  const a=closed.find(l=>l.name==='clayette'&&l.row===row),b=opened.find(l=>l.name==='clayette'&&l.row===row);assert.ok(C.rect(M,b)[2]>C.rect(M,a)[2]);
+  assert.ok(Math.abs(C.shelfPoint(M,row,1)[1]-C.shelfPoint(M,row,0)[1])<.05);
  }
  assert.deepEqual(net(C.target(-1)),[0,0,0,0,0]);
 });
@@ -48,5 +49,19 @@ test('tous les rendus et cartes de profondeur existent et sont inscrits au cache
  }
  for(const n of ['rouge','blanc','rose','effervescent']){
   const path='interface/img/cave3d/debout-'+n+'.webp';assert.ok(existsSync(new URL(path,racine)));assert.ok(sw.includes("'"+path+"'"));
+ }
+});
+
+test('la vue reste de face et la résolution du meuble est adaptée au mobile',()=>{
+ assert.equal(M.width,1250);assert.equal(M.height,1700);assert.ok(Math.abs(M.delta[0])<.05);assert.ok(Math.abs(M.delta[1])<.05);assert.equal(M.cameraFront,true);
+ assert.deepEqual(net(M.dimensionsM),[.55,.565,1.277]);
+ const b=M.cabinetBounds;assert.ok(Math.abs((b[1][1]-b[0][1])/(b[1][0]-b[0][0])-1.277/.55)<.0001);
+ assert.ok(C.expansion(M,1)>1.1);assert.equal(C.expansion(M,0),1);
+});
+
+test('toucher une bouteille la désigne, toucher la planche ne désigne aucune place',()=>{
+ for(let r=0;r<5;r++){
+  for(let k=0;k<6;k++){const p=C.slotPoint(M,r,k,1);assert.equal(C.slotAt(M,r,p[0],p[1],1),r*6+k);}
+  const planche=C.shelfPoint(M,r,1);assert.equal(C.slotAt(M,r,planche[0],planche[1],1),-1);
  }
 });
