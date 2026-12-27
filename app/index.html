@@ -10,6 +10,7 @@
 <div id="app">
 <main><section class="vue" id="achats" aria-label="Achats"></section><section class="vue" id="cave" aria-label="Cave"></section><section class="vue" id="gouts" aria-label="Goûts"></section><section class="vue" id="stats" aria-label="Statistiques"></section></main>
 <button id="barre" class="off" data-a="liste"></button>
+<div id="mode" hidden><span>Mode exemples, rien n’est enregistré</span><button class="lien" data-a="demo" data-v="">Quitter</button></div>
 <nav aria-label="Navigation">
 <button data-a="onglet" data-v="achats"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM8.500 8V6.500a3.500 3.500 0 017 0V8"/></svg>Achats</button>
 <button data-a="onglet" data-v="cave"><svg viewBox="0 0 24 24"><path d="M10 2.500h4M10.300 2.500v6C8.300 10 7.500 11 7.500 13v8.500h9V13c0-2-.8-3-2.800-4.500v-6M7.500 14.500h9M7.500 18.500h9"/></svg>Cave</button>
@@ -18,4 +19,4 @@
 <div id="dit" role="status"></div>
 <div id="lance"><canvas aria-label="Un verre se remplit de vin rouge" role="img"></canvas><p class="did">Ma Cave</p></div>
 </div><dialog id="fiche" aria-label="Fiche"></dialog>
-<script src="donnees/exemples.js"></script><script src="logique/regles.js"></script><script src="interface/lancement.js"></script><script src="interface/interface.js"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
+<script src="donnees/reglages.js"></script><script src="donnees/exemples.js"></script><script src="donnees/sauvegarde.js"></script><script src="logique/regles.js"></script><script src="interface/lancement.js"></script><script src="interface/interface.js"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>

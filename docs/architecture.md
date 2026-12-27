@@ -15,7 +15,13 @@ L'application est publiée par GitHub Pages depuis `main`, comme Mes Courses : h
 
 À chaque publication, changer `VERSION` dans `app/sw.js`.
 
+## Données personnelles
+
+- La cave, les notes et l'historique sont enregistrés dans le navigateur de l'iPhone (`localStorage`, clé `macave-1`).
+- « Enregistrer une copie » produit un fichier JSON avec un numéro de version. « Restaurer une copie » vérifie le fichier et demande confirmation avant de remplacer la cave.
+- Le mode exemples utilise des vins fictifs et n'enregistre rien.
+
 ## Questions ouvertes
 
-- Comment sauvegarder la cave et les goûts en dehors de l'iPhone, pour ne rien perdre en changeant de téléphone.
+- Faut-il une sauvegarde automatique hors de l'iPhone, par exemple sur le mini-PC, en plus de la copie manuelle.
 - Nombre de clayettes et d'emplacements de la véritable cave.

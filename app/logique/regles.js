@@ -25,7 +25,7 @@ window.LOGIQUE = (() => {
   };
   const ecart = (v, p) => AXES.reduce((s, [k]) => s + Math.abs(v.gout[k] - p[k]), 0) / AXES.length;
   const ressemblance = (v, p) => { const e = ecart(v, p); return e < 6 ? 'Très proche' : e < 12 ? 'Proche' : e < 20 ? 'Assez différent' : 'Différent'; };
-  const phase = (g, an) => an < g[0] ? 'À attendre' : an > g[2] ? 'Passé' : an >= g[1] ? 'À son apogée' : 'Prêt à boire';
+  const phase = (g, an) => an < g[0] ? 'À attendre' : an > g[2] ? 'Passé' : g[1] && an >= g[1] ? 'À son apogée' : 'Prêt à boire';
   const compte = l => l.reduce((m, x) => (x && (m[x] = (m[x] || 0) + 1), m), {});
   return { AXES, unitaire, motifsRejet, parNote, profil, ecart, ressemblance, phase, compte };
 })();

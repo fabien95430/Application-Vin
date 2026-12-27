@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { charge, net } from './charge.mjs';
+const { SAUVEGARDE: S, REGLAGES: R } = charge('donnees/reglages.js', 'donnees/sauvegarde.js');
+const pleine = () => { const e = net(S.vide(R.criteres));
+  e.vins.v1 = { nom: 'Vin', mil: 2020, app: 'Pauillac', region: 'Bordeaux', couleur: 'Rouge', note: null, avis: 0, cuvee: 4.1, avisCuvee: 12, cepages: [['Merlot', 100]], aromes: ['cassis'], garde: [2025, null, 2030] };
+  e.cave[4] = 'v1'; e.attente = ['v1']; e.prix.v1 = 12.5; e.notes = [{ vin: 'v1', note: 4, texte: 'Bien', date: '2026-12-27' }]; e.histo = [{ t: 'ajout', vin: 'v1', n: 2, date: '2026-12-27' }]; return e; };
+
+test('la cave de départ est vide', () => assert.equal(S.bouteilles(S.vide(R.criteres)), 0));
+test('une copie restaurée est identique à l’originale', () => {
+  const e = pleine(), f = S.depuisFichier(S.enFichier(e, '2026-12-27'), R.criteres);
+  assert.equal(f.date, '2026-12-27');
+  assert.deepEqual({ ...net(f.etat), vins: { v1: { ...net(f.etat).vins.v1 } } }, e);
+  assert.equal(net(f.etat).vins.v1.note, null, 'une note absente reste absente');
+});
+test('un mauvais fichier est refusé avec une explication', () => {
+  assert.throws(() => S.depuisFichier('bonjour', R.criteres), /lisible/);
+  assert.throws(() => S.depuisFichier('{"a":1}', R.criteres), /Ma Cave/);
+  assert.throws(() => S.depuisFichier('null', R.criteres), /Ma Cave/);
+  assert.throws(() => S.depuisFichier('{"format":"ma-cave","version":99}', R.criteres), /récente/);
+});
+test('les données abîmées sont écartées sans tout perdre', () => {
+  const e = pleine(); e.cave[0] = 'inconnu'; e.cave[1] = '__proto__'; e.vins['"><img>'] = e.vins.v1; e.vins.v2 = { nom: 'X', mil: '<b>' }; e.prix.v1 = '<b>'; e.notes.push({ vin: 'v1', note: 9, date: 'hier' }); e.criteres.lots = 'x';
+  const n = net(S.nettoie(e, R.criteres));
+  assert.deepEqual(Object.keys(n.vins), ['v1']); assert.equal(n.cave[0], null); assert.equal(n.cave[1], null); assert.equal(n.cave[4], 'v1');
+  assert.deepEqual(n.prix, {}); assert.equal(n.notes.length, 1); assert.deepEqual(n.criteres.lots, [3, 6]);
+});
