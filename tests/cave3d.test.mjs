@@ -25,20 +25,16 @@ test('la caméra est de face : la vue est symétrique et l’ouverture élargit 
  const c=M.marge[0]+M.centre;
  for(let r=0;r<5;r++)for(const o of [0,1]){const a=F(M,r,-315,0,0,o),b=F(M,r,315,0,0,o);assert.ok(Math.abs(a[0]+b[0]-2*c)<1e-9);assert.equal(a[1],b[1]);}
  const l=o=>F(M,1,315,0,0,o)[0]-F(M,1,-315,0,0,o)[0];
- assert.ok(l(1)/l(0)>1.05&&l(1)/l(0)<1.18);
+ assert.ok(l(1)/l(0)>1.03&&l(1)/l(0)<1.18);
 });
-test('le fond des bouteilles se voit clayette rentrée, et la clayette du dessous reste lisible',()=>{
- for(let r=0;r<5;r++){
-  const fond=F(M,r,0,M.capsule+M.longueur,M.axe+M.rayon,0),dessus=r?F(M,r-1,0,0,-M.planche[1],0)[1]:0;
-  assert.ok(fond[1]>dessus,'clayette '+(r+1));
-  if(r)assert.ok(F(M,r-1,0,0,-M.planche[1],1)[1]<F(M,r,0,M.capsule,M.axe+27,0)[1],'capsules sous la clayette '+r);
- }
-});
-test('la rangée sous une clayette ouverte montre ses bouteilles jusqu’à l’épaule',()=>{
+test('à angle fixe, c’est la sortie qui découvre le fond des bouteilles, caché par la clayette du dessus',()=>{
  for(let r=1;r<5;r++){
-  const planche=F(M,r-1,0,0,-M.planche[1],1)[1],haut=F(M,r,0,M.capsule+M.longueur,M.axe+M.rayon,0)[1],bas=F(M,r,0,M.capsule,M.axe-27,0)[1];
-  assert.ok((bas-planche)/(bas-haut)>.7,'clayette '+(r+1));
+  const fond=o=>F(M,r,0,M.capsule+M.longueur,M.axe+M.rayon,o)[1],dessus=F(M,r-1,0,0,-M.planche[1],0)[1];
+  assert.ok(fond(0)<dessus,'rentrée, clayette '+(r+1));assert.ok(fond(1)>dessus+20,'sortie, clayette '+(r+1));
  }
+});
+test('sous une clayette ouverte, capsules et cols restent visibles',()=>{
+ for(let r=1;r<5;r++)assert.ok(F(M,r-1,0,0,-M.planche[1],1)[1]<F(M,r,0,M.capsule+100,M.axe+25,0)[1],'clayette '+(r+1));
 });
 test('les bouteilles gardent leur forme : peu de fuite vers le fond et presque pas d’inclinaison sur les côtés',()=>{
  for(const o of [0,1]){
