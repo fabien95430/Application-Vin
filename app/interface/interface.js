@@ -61,7 +61,7 @@ function achats() {
   const erreurs = demo ? [] : vente().erreurs, ecartes = non.length + sansGout.length + erreurs.length;
   let h = `${exemple()}<header class="tete"><h1>Achats</h1><button class="btn creux" data-a="criteres">Filtrer</button></header>
   ${choix || (demo ? '' : `<p class="sous">${esc(vente().nom)}, ${court(vente().date)}</p>`)}
-  <div class="seg"><button data-a="tri" data-v="note" aria-pressed="${tri === 'note'}">Meilleures notes</button><button data-a="tri" data-v="gout" aria-pressed="${tri === 'gout'}">Selon mes goûts</button></div>
+  <div class="onglets2"><button data-a="tri" data-v="note" aria-pressed="${tri === 'note'}">Mieux notés</button><button data-a="tri" data-v="gout" aria-pressed="${tri === 'gout'}">Proches de mes goûts</button></div>
   <p class="sous expl">${pl(ok.length, c.rouge ? 'vin rouge' : 'vin').replace('vin rouges', 'vins rouges')} à moins de ${c.prixMax} € la bouteille.${tri === 'gout' ? ' Ressemblance estimée, expliquée dans Détails.' : ''}</p>`;
   h += ok.length ? ok.map(o => carteOffre(o, vins[o.vin], p)).join('') : `<p class="ecart">${valides.length ? 'Le goût de ces vins n’est pas renseigné.' : 'Aucune offre ne correspond. Élargissez la sélection avec « Filtrer ».'}</p>`;
   if (ecartes) h += `<details class="ecart"><summary>${pl(ecartes, 'offre')} non affichée${ecartes > 1 ? 's' : ''}</summary><ul>${non.map(o => `<li>${esc(vins[o.vin].nom)} : ${o.rejet.join(', ')}</li>`).join('')}${sansGout.map(o => `<li>${esc(vins[o.vin].nom)} : goût non renseigné</li>`).join('')}${erreurs.map(x => `<li>À corriger dans l’analyse. ${esc(x)}</li>`).join('')}</ul></details>`;
