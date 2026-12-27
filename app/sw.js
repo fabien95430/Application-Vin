@@ -1,6 +1,6 @@
 // Permet d'ouvrir l'application sans connexion. Changer VERSION à chaque publication.
-const VERSION = 'macave-0.2.1';
-const CODE = ['./', 'manifest.webmanifest', 'interface/style.css', 'interface/lancement.js', 'interface/interface.js', 'logique/regles.js', 'donnees/reglages.js', 'donnees/exemples.js', 'donnees/sauvegarde.js'];
+const VERSION = 'macave-0.3.0';
+const CODE = ['./', 'manifest.webmanifest', 'interface/style.css', 'interface/lancement.js', 'interface/interface.js', 'logique/regles.js', 'donnees/reglages.js', 'donnees/exemples.js', 'donnees/sauvegarde.js', 'donnees/analyses.js'];
 const IMAGES = [
   'icones/icone-180.png',
   'icones/icone-192.png',
@@ -50,6 +50,6 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin && !police) return;
   const garde = rep => { if (rep.ok) { const c = rep.clone(); e.waitUntil(caches.open(VERSION).then(x => x.put(r, c))); } return rep; };
   // Images et polices : copie locale d'abord. Code : réseau d'abord, copie locale si hors connexion.
-  if (police || /\.(webp|png)$/.test(u.pathname)) e.respondWith(caches.match(r).then(x => x || fetch(r).then(garde)));
+  if (police || /\.(webp|png|jpe?g)$/.test(u.pathname)) e.respondWith(caches.match(r).then(x => x || fetch(r).then(garde)));
   else e.respondWith(fetch(r).then(garde).catch(() => caches.match(r, { ignoreSearch: true }).then(x => x || (r.mode === 'navigate' ? caches.match('./') : Response.error()))));
 });
