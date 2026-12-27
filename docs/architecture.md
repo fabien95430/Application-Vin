@@ -9,11 +9,13 @@
 - La ressemblance avec les vins de référence est toujours présentée comme une estimation, avec son explication.
 - Home Assistant n'est jamais obligatoire.
 
+## Hébergement
+
+L'application est publiée par GitHub Pages depuis `main`, comme Mes Courses : https://fabien95430.github.io/Application-Vin/. Le dépôt et les analyses de ventes sont donc publics. La cave et les notes personnelles restent sur l'iPhone et ne sont jamais envoyées dans le dépôt. Les fichiers sont statiques et pourront aussi être servis par le mini-PC.
+
+À chaque publication, changer `VERSION` dans `app/sw.js`.
+
 ## Questions ouvertes
 
-À trancher après la validation de la maquette :
-
-- Où sauvegarder la cave et les goûts : sur le mini-PC ou seulement sur l'iPhone.
-- Faut-il une connexion par mot de passe, selon l'accès au mini-PC depuis l'extérieur.
-- Comment l'application lit les JSON d'un dépôt privé sans exposer de clé sur l'iPhone.
+- Comment sauvegarder la cave et les goûts en dehors de l'iPhone, pour ne rien perdre en changeant de téléphone.
 - Nombre de clayettes et d'emplacements de la véritable cave.

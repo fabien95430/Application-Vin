@@ -18,9 +18,9 @@ window.LANCEMENT = (() => {
     el.onclick = () => fin(true);
     const garde = setTimeout(() => { if (!planches[0]) fin(true); }, 9000);
     try {
-      fond = fond || await charge('img/verre-fond.webp');
+      fond = fond || await charge('interface/img/verre-fond.webp');
       const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
-      const lots = Array.from({ length: nb }, (_, i) => charge(`img/verre-${String(i).padStart(2, '0')}.webp`).then(p => { planches[i] = p; }));
+      const lots = Array.from({ length: nb }, (_, i) => charge(`interface/img/verre-${String(i).padStart(2, '0')}.webp`).then(p => { planches[i] = p; }));
       lots.forEach(l => l.catch(() => {}));
       await Promise.all(lots.slice(0, calme ? nb : 9)); clearTimeout(garde); if (moi !== jeu) return;
       dessine(calme ? N - 1 : 0); el.classList.add('pret');

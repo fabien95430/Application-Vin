@@ -2,19 +2,21 @@
 
 Application personnelle pour choisir des vins en vente privée, gérer ma cave et mieux connaître mes goûts. Elle s'installe sur iPhone depuis le navigateur (PWA) et peut être hébergée sur un mini-PC.
 
-**État : maquette en cours de validation.** Le code de l'application commence une fois la maquette validée.
+**État : maquette validée, première version installable avec des données d'exemple.** Prochaine étape : les vraies données.
 
-## Organisation prévue
+Pour l'essayer sur ordinateur : `python3 -m http.server 8123`, puis http://localhost:8123/app/.
+
+## Organisation
 
 | Dossier | Contenu |
 |---|---|
-| `maquette/` | Maquette interactive, gardée comme référence visuelle |
+| `app/` | Application installable : page, icônes et fonctionnement hors connexion |
 | `app/interface/` | Écrans, styles et images |
 | `app/logique/` | Règles métier : sélection, classements, cave, profil de goût. Aucun lien avec l'affichage |
 | `app/donnees/` | Lecture des analyses et sauvegarde |
 | `analyses/` | Un fichier JSON par vente analysée, avec ses captures |
 | `tests/` | Tests automatiques |
-| `docs/` | Décisions et explications |
+| `docs/` | Décisions, explications et captures de la maquette validée |
 
 Les dossiers sont créés au fur et à mesure, quand ils ont un contenu.
 
