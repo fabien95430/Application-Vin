@@ -26,7 +26,7 @@ const jour = () => { const d = new Date(); return `${d.getFullYear()}-${String(d
 const court = s => { const [a, m, j] = s.split('-').map(Number); return new Date(a, m - 1, j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
 const img = (id, c = 'b') => { const ph = V()[id]?.photo; return ph ? `<img class="${c} photo" src="${esc(ph)}" alt="" width="330" height="1100">` : `<img class="${c}" src="interface/img/${demo && X0.vins[id] ? id : 'vierge'}.webp" alt="" width="330" height="1100">`; };
 const profil = () => L.profil(D.references, E.notes.filter(n => V()[n.vin]?.gout), V());
-let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region';
+let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region', sceneCave = null, clayette = -1;
 
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 3 1.1-6.1L3.200 9.600l6.1-.8z"/></svg>';
 const etoiles = n => `<span class="et2" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map(i => STAR.replace('<svg', `<svg class="${i <= n ? 'p' : ''}"`)).join('')}</span>`;
@@ -72,17 +72,36 @@ function achats() {
   if (sel.length) b.innerHTML = `<b>Voir ma liste</b><span>${pl(sel.length, 'lot')}, ${eur(sel.reduce((s, o) => s + o.prix, 0))}</span>`;
 }
 function cave() {
+  sceneCave?.dispose(); sceneCave = null;
   const vins = V(), tous = [...E.cave, ...E.attente].filter(Boolean), c = L.compte(tous), libre = E.cave.filter(x => !x).length;
   const ph = id => vins[id].garde ? L.phase(vins[id].garde, AN) : 'Période à compléter';
   const phases = [...new Set(Object.keys(c).map(ph))]; if (filtre && !phases.includes(filtre)) filtre = null;
   const cases = E.cave.map((id, i) => { const k = i % 6, r = Math.floor(i / 6), y = 34.9 - ((4 - r) * 12.4 + 5.2 - 30.6) * .997 - 6.2;
     return `<button class="case ${id ? (filtre && ph(id) !== filtre ? '' : 'ok') : 'vide'} ${neufs.includes(i) ? 'neuf' : ''}" style="left:${(3.2 + k * 9.6) / .64}%;top:${y / .698}%" data-a="${id ? 'vin' : 'placer'}" data-v="${id || i}" aria-label="${id ? esc(vins[id].nom) + ' ' + vins[id].mil : 'Emplacement libre, clayette ' + (r + 1)}">${id ? `<img src="interface/img/col-${demo && X0.vins[id] ? id : 'vierge'}.webp" alt="">` : ''}</button>`; }).join('');
   $('#cave').innerHTML = `${exemple()}<header class="tete"><h1>Cave</h1><button class="btn" data-a="nouveau">Ajouter</button></header>
-  <p class="sous">${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}</p>
+  <p class="sous">La Sommelière · LS117BLACK</p>
+  <p class="cave3d-inventaire">${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}</p>
   <div class="puces" ${tous.length ? '' : 'hidden'}><button class="puce" data-a="filtre" data-v="" aria-pressed="${!filtre}">Toutes</button>${phases.map(x => `<button class="puce" data-a="filtre" data-v="${x}" aria-pressed="${filtre === x}">${x}</button>`).join('')}</div>
-  <div class="meuble ${filtre ? 'filtre' : ''}"><img src="interface/img/cave.webp" alt="Intérieur d’une cave à vin en bois, cinq clayettes">${cases}</div>
+  <div class="cave3d" id="cave3d"><div class="cave3d-scene"><img class="cave3d-base" src="interface/img/cave3d/cabinet.webp" alt=""><canvas role="img" aria-label="Cave La Sommelière LS117BLACK, cinq clayettes interactives"></canvas><div class="cave3d-hits" role="group" aria-label="Clayettes"></div></div>
+  <div class="meuble ${filtre ? 'filtre' : ''}"><img src="interface/img/cave.webp" alt="Intérieur d’une cave à vin en bois, cinq clayettes">${cases}</div><div class="cave3d-detail" hidden aria-live="polite"></div></div>
   ${E.attente.length ? `<p class="sous" style="margin-top:20px">À ranger : ${Object.entries(L.compte(E.attente)).map(([id, n]) => `${n} ${esc(vins[id].nom)}`).join(', ')}. Touchez un emplacement libre pour les placer.</p>` : ''}
   <h2 class="sec">Mes vins</h2>${Object.entries(c).filter(([id]) => !filtre || ph(id) === filtre).map(([id, n]) => `<button class="lig" data-a="vin" data-v="${id}">${img(id)}<span><h3>${esc(vins[id].nom)}</h3><p class="app">${esc(vins[id].app)}, ${vins[id].mil}<br>${ph(id)}</p></span><span class="q" aria-label="${pl(n, 'bouteille')}">${n}</span></button>`).join('') || '<p class="ecart" style="padding-top:6px">Votre cave est vide. Touchez un emplacement ou « Ajouter » pour ranger votre première bouteille.</p>'}`;
+  const host = $('#cave3d'), detail = host.querySelector('.cave3d-detail');
+  const afficheClayette = r => {
+    clayette = r; detail.hidden = r < 0; if (r < 0) { detail.innerHTML = ''; return; }
+    const places=E.cave.slice(r*6,r*6+6);
+    detail.innerHTML=`<div class="cave3d-detail-tete"><div><h2>Clayette ${r+1}</h2><p class="sous">${pl(places.filter(Boolean).length,'bouteille')} · ${pl(places.filter(x=>!x).length,'place')} libre${places.filter(x=>!x).length>1?'s':''}</p></div><button class="lien" type="button" data-a="clayette-fermer">Fermer</button></div><div class="cave3d-bouteilles">${places.map((id,k)=>{
+      if(!id)return `<button class="cave3d-place-libre" data-a="placer" data-v="${r*6+k}" aria-label="Emplacement libre ${k+1}"><span class="cave3d-plus">+</span><span>Place ${k+1}</span></button>`;
+      const vin=vins[id], type=({Rouge:'rouge',Blanc:'blanc',Rosé:'rose',Effervescent:'effervescent'}[vin.couleur]||'rouge');
+      const photo=vin.photo?img(id,'cave3d-vin-image'):`<img class="cave3d-vin-image" src="interface/img/cave3d/debout-${type}.webp" alt="" width="220" height="500">`;
+      return `<button class="cave3d-vin" data-a="vin" data-v="${id}" aria-label="${esc(vin.nom)} ${vin.mil}">${photo}<b>${esc(vin.nom)}</b><span>${vin.mil}</span></button>`;
+    }).join('')}</div>`;
+  };
+  if(window.CAVE3D&&window.CAVEMODELE){
+    const slots=E.cave.map(id=>id?{...vins[id],actif:!filtre||ph(id)===filtre}:null);
+    sceneCave=window.CAVE3D.mount(host,slots,{initial:clayette,onShelf:afficheClayette,onSlot:i=>{const id=E.cave[i];if(id)fiche(id);else formulaire(i);}});
+    sceneCave?.visible(vue==='cave');
+  } else host.querySelector('.cave3d-scene').hidden=true;
   neufs = [];
 }
 function gouts() {
@@ -112,7 +131,7 @@ function stats() {
   <div class="pied"><button class="lien" data-a="revoir">Revoir l’ouverture</button><button class="lien" data-a="demo" data-v="${demo ? '' : '1'}">${demo ? 'Revenir à ma cave' : 'Voir avec des exemples'}</button></div>`;
 }
 const rendre = () => { achats(); cave(); gouts(); stats(); return garde(); };
-const va = n => { vue = n; $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
+const va = n => { vue = n; sceneCave?.visible(n === 'cave'); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
 // Application installée : iOS peut annoncer une hauteur trop courte alors que la page passe sous l'heure.
 // La marge du haut n'existe que dans ce cas ; on prend alors la hauteur réelle de l'écran.
 const ecran = () => { const t = document.createElement('div'); t.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)'; document.body.append(t); const haut = t.offsetHeight; t.remove();
@@ -183,6 +202,7 @@ const crit = () => { const c = E.criteres; ouvre(`<h2 class="tp">Critères de s�
   <button class="btn large" style="margin-top:28px" data-a="fermer">Voir les offres</button>`); };
 
 const A = {
+  'clayette-fermer': () => sceneCave?.close(),
   onglet: v => va(v), tri: v => { tri = v; achats(); }, vin: fiche, fermer: () => dlg.close(), liste: ligneListe, criteres: crit,
   ajouter: v => { if (!E.liste.includes(v)) E.liste.push(v); rendre(); if (dlg.open) dlg.close(); dit('Ajouté à votre liste'); },
   oter: (v, el) => { E.liste = E.liste.filter(x => x !== v); rendre(); if (el.dataset.l) ligneListe(); else if (dlg.open) dlg.close(); },
@@ -212,7 +232,7 @@ const A = {
   oterref: v => { E.references = D.references.filter((_, i) => i !== +v); dlg.close(); if (rendre()) dit('Vin retiré de vos références'); },
   modifier: v => formulaire(null, v),
   erreur: v => { const i = E.attente.indexOf(v), j = E.cave.lastIndexOf(v); if (i >= 0) E.attente.splice(i, 1); else if (j >= 0) E.cave[j] = null; else return; E.histo.unshift({ t: 'correction', vin: v, n: 1, date: jour() }); dlg.close(); if (rendre()) dit('1 bouteille enlevée'); },
-  demo: v => { demo = !!v; E = demo ? JSON.parse(JSON.stringify({ ...S.vide(R.criteres), ...X0.etat })) : lit(); filtre = null; tri = 'note'; rendre(); document.querySelectorAll('.vue').forEach(x => { x.scrollTop = 0; }); },
+  demo: v => { clayette = -1; demo = !!v; E = demo ? JSON.parse(JSON.stringify({ ...S.vide(R.criteres), ...X0.etat })) : lit(); filtre = null; tri = 'note'; rendre(); document.querySelectorAll('.vue').forEach(x => { x.scrollTop = 0; }); },
   exporter: async () => { const j = jour(), nom = `ma-cave-${j}.json`, avant = E.exporte; E.exporte = j; const f = new File([S.enFichier(E, j)], nom, { type: 'application/json' });
     try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }); else { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); } rendre(); dit('Copie prête'); }
     catch (e) { E.exporte = avant; if (e.name !== 'AbortError') dit('La copie n’a pas pu être créée'); } },
