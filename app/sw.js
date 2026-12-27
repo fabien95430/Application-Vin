@@ -1,5 +1,5 @@
 // Permet d'ouvrir l'application sans connexion. Changer VERSION à chaque publication.
-const VERSION = 'macave-0.5.2';
+const VERSION = 'macave-0.5.5';
 const CODE = ['./', 'manifest.webmanifest', 'interface/style.css', 'interface/lancement.js', 'interface/interface.js', 'interface/cave-projection.js', 'interface/cave3d.js', 'logique/regles.js', 'donnees/reglages.js', 'donnees/exemples.js', 'donnees/sauvegarde.js', 'donnees/analyses.js'];
 const IMAGES = [
   'interface/img/cave3d/cabinet.webp',
@@ -14,10 +14,10 @@ const IMAGES = [
   'interface/img/cave3d/rose-z.png',
   'interface/img/cave3d/effervescent.webp',
   'interface/img/cave3d/effervescent-z.png',
-  'interface/img/cave3d/debout-rouge.webp',
-  'interface/img/cave3d/debout-blanc.webp',
-  'interface/img/cave3d/debout-rose.webp',
-  'interface/img/cave3d/debout-effervescent.webp',
+  'interface/img/type-rouge.webp',
+  'interface/img/type-blanc.webp',
+  'interface/img/type-rose.webp',
+  'interface/img/type-effervescent.webp',
 
   'icones/icone-180.png',
   'icones/icone-192.png',
