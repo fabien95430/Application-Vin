@@ -34,6 +34,13 @@ test('le fond des bouteilles se voit clayette rentrée, et la clayette du dessou
   if(r)assert.ok(F(M,r-1,0,0,-M.planche[1],1)[1]<F(M,r,0,M.capsule,M.axe+27,0)[1],'capsules sous la clayette '+r);
  }
 });
+test('le verre reste visible entre l’étiquette et le fond, clayette rentrée ou ouverte',()=>{
+ const haut=M.axe+M.rayon,bas=M.capsule+M.etiquette[1],fond=M.capsule+M.longueur;
+ for(let r=0;r<5;r++)for(const o of [0,1]){
+  const verre=F(M,r,0,bas,haut,o)[1]-F(M,r,0,fond,haut,o)[1],etiquette=F(M,r,0,M.capsule+M.etiquette[0],haut,o)[1]-F(M,r,0,bas,haut,o)[1];
+  assert.ok(verre>.75*etiquette,'clayette '+(r+1));
+ }
+});
 test('toucher une bouteille ouverte la désigne de la capsule au fond, la planche non',()=>{
  for(let r=0;r<5;r++){
   for(let k=0;k<6;k++)for(const y of [M.capsule,M.capsule+M.longueur*.4,M.capsule+M.longueur*.95]){const p=F(M,r,C.abscisse(M,k),y,M.axe,1);assert.equal(C.placeTouchee(M,r,p[0],p[1],1),r*6+k);}

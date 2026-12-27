@@ -84,7 +84,7 @@ window.CAVE3D = (() => {
     for (const [nom, c] of Object.entries(CORPS)) bloc(nom, () => {
       g.tour(avec(c.verre), VERRE); g.tour(avec(c.capsule), CAPSULE); g.disque(m.capsule, 22.5, 0);
       const [a, b] = m.etiquette, p = []; for (let i = 0; i <= 6; i++) p.push([a + (b - a) * i / 6, 48.5]);
-      g.tour(avec(p), PAPIER, -1.36, 1.36, 40, true);
+      g.tour(avec(p), PAPIER, -1.23, 1.23, 40, true);
     });
     return { sommets: new Float32Array(g.v), indices: new Uint32Array(g.idx), blocs: t };
   }
@@ -110,7 +110,9 @@ window.CAVE3D = (() => {
   void main(){vec3 N=normalize(Nn),V=normalize(vec3(0.,-cam.x,cam.y)-P);float q=dot(N,V);if(q<0.)N=M<3.5?normalize(N-V*q):-N;float nv=max(dot(N,V),0.);vec3 R=reflect(-V,N),L=normalize(vec3(-.25,-.55,.8));
     float jour=max(dot(N,L),0.),dessous=mix(.42,1.,smoothstep(-.75,.45,N.z));vec3 c;
     if(M<.5){float F=pow(1.-nv,3.),tr=smoothstep(.15,1.,1.-abs(N.x))*smoothstep(-.25,.75,N.z);c=verre*(.35+.65*jour)+lueur*(.34*F+.17*tr*(1.-tr)*2.);c*=mix(.5,1.,smoothstep(0.,.75,nv));
-      c+=vec3(1.,.96,.90)*reflets(N,P.y)+vec3(1.,.72,.42)*.10*pow(max(N.z,0.),24.)+studio(R)*F*.25;}
+      c+=vec3(1.,.96,.90)*reflets(N,P.y)+vec3(1.,.72,.42)*.10*pow(max(N.z,0.),24.)+studio(R)*F*.25;
+      // Du bas de l'étiquette au fond : le verre s'éclaire, et l'arrondi du talon se détache du meuble noir.
+      float t=P.y-decal.y,h=smoothstep(-.1,.7,N.z);c+=h*smoothstep(318.,345.,t)*(lueur*.30+verre*.12)+h*(lueur*.5+vec3(.30,.24,.16))*smoothstep(396.,412.,t);}
     else if(M<2.5){vec3 b=capsule;if(M>1.5){vec4 s=texture(matieres,vec2(T.x*.125,(56.+T.y*128.)/192.));b=mix(b*(.62+.42*s.g*2.),mix(vec3(.93,.70,.36),b*.42,step(.52,capsule.g)),s.r*.92);}
       float e=pow(max(dot(R,L),0.),14.);c=b*(.40+.78*jour)+mix(vec3(1.),b,.55)*(e*.40+studio(R)*.30);c+=mix(vec3(1.),b,.4)*reflets(N,P.y)*.9;if(M>1.5)c=b*1.02+vec3(.05,.035,.02);}
     else if(M<3.5){vec4 s=texture(etiquettes,zone.xy+T*zone.zw);c=s.rgb*(.66+.40*jour)*vec3(1.,.97,.91)*mix(.62,1.,smoothstep(.05,.75,N.z));c+=reflets(N,P.y)*.10;}

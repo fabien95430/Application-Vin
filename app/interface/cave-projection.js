@@ -4,5 +4,5 @@ window.CAVEMODELE = {
   width: 1120, height: 1745, marge: [98, 4], meuble: [905, 1737],
   centre: 414, planches: [505, 737, 970, 1202, 1434], pas: 103.5,
   recul: 1781, oeil: 589, sortie: 219,
-  planche: [630, 33, 22], axe: 42, rayon: 48, capsule: 14, longueur: 411, etiquette: [226, 350]
+  planche: [630, 33, 22], axe: 42, rayon: 48, capsule: 14, longueur: 411, etiquette: [200, 312]
 };
