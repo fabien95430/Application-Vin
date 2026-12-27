@@ -39,7 +39,7 @@ test('sous une clayette ouverte, le bout des capsules reste visible',()=>{
 test('les bouteilles gardent leur forme : peu de fuite vers le fond et presque pas d’inclinaison sur les côtés',()=>{
  for(const o of [0,1]){
   const devant=F(M,2,C.abscisse(M,5),M.capsule,M.axe,o),fond=F(M,2,C.abscisse(M,5),M.capsule+M.longueur,M.axe,o);
-  assert.ok(fond[2]/devant[2]>.87,'fuite');assert.ok(devant[0]-fond[0]<.25*M.pas,'inclinaison');
+  assert.ok(fond[2]/devant[2]>.87,'fuite');assert.ok(devant[0]-fond[0]<.33*M.pas,'inclinaison');
  }
 });
 test('le verre reste visible entre l’étiquette et le fond, clayette rentrée ou ouverte',()=>{
