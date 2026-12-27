@@ -11,7 +11,7 @@ const dec = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFr
 const nbr = n => n.toLocaleString('fr-FR'), pl = (n, m) => `${nbr(n)} ${m}${n > 1 ? 's' : ''}`;
 const jour = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const court = s => { const [a, m, j] = s.split('-').map(Number); return new Date(a, m - 1, j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
-const img = (id, c = 'b') => `<img class="${c}" src="img/${D.vins[id] ? id : 'vierge'}.webp" alt="" width="330" height="1100">`;
+const img = (id, c = 'b') => `<img class="${c}" src="interface/img/${D.vins[id] ? id : 'vierge'}.webp" alt="" width="330" height="1100">`;
 const profil = () => L.profil(D.references, E.notes.filter(n => V()[n.vin]?.gout), V());
 let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region';
 
@@ -57,11 +57,11 @@ function cave() {
   const ph = id => vins[id].garde ? L.phase(vins[id].garde, AN) : 'Période à compléter';
   const phases = [...new Set(Object.keys(c).map(ph))]; if (filtre && !phases.includes(filtre)) filtre = null;
   const cases = E.cave.map((id, i) => { const k = i % 6, r = Math.floor(i / 6), y = 34.9 - ((4 - r) * 12.4 + 5.2 - 30.6) * .997 - 6.2;
-    return `<button class="case ${id ? (filtre && ph(id) !== filtre ? '' : 'ok') : 'vide'} ${neufs.includes(i) ? 'neuf' : ''}" style="left:${(3.2 + k * 9.6) / .64}%;top:${y / .698}%" data-a="${id ? 'vin' : 'placer'}" data-v="${id || i}" aria-label="${id ? esc(vins[id].nom) + ' ' + vins[id].mil : 'Emplacement libre, clayette ' + (r + 1)}">${id ? `<img src="img/col-${D.vins[id] ? id : 'vierge'}.webp" alt="">` : ''}</button>`; }).join('');
+    return `<button class="case ${id ? (filtre && ph(id) !== filtre ? '' : 'ok') : 'vide'} ${neufs.includes(i) ? 'neuf' : ''}" style="left:${(3.2 + k * 9.6) / .64}%;top:${y / .698}%" data-a="${id ? 'vin' : 'placer'}" data-v="${id || i}" aria-label="${id ? esc(vins[id].nom) + ' ' + vins[id].mil : 'Emplacement libre, clayette ' + (r + 1)}">${id ? `<img src="interface/img/col-${D.vins[id] ? id : 'vierge'}.webp" alt="">` : ''}</button>`; }).join('');
   $('#cave').innerHTML = `<header class="tete"><h1>Cave</h1><button class="btn" data-a="nouveau">Ajouter</button></header>
   <p class="sous">${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}</p><p class="ex">Disposition et vins d’exemple</p>
   <div class="puces"><button class="puce" data-a="filtre" data-v="" aria-pressed="${!filtre}">Toutes</button>${phases.map(x => `<button class="puce" data-a="filtre" data-v="${x}" aria-pressed="${filtre === x}">${x}</button>`).join('')}</div>
-  <div class="meuble ${filtre ? 'filtre' : ''}"><img src="img/cave.webp" alt="Intérieur d’une cave à vin en bois, cinq clayettes">${cases}</div>
+  <div class="meuble ${filtre ? 'filtre' : ''}"><img src="interface/img/cave.webp" alt="Intérieur d’une cave à vin en bois, cinq clayettes">${cases}</div>
   ${E.attente.length ? `<p class="sous" style="margin-top:20px">À ranger : ${Object.entries(L.compte(E.attente)).map(([id, n]) => `${n} ${esc(vins[id].nom)}`).join(', ')}. Touchez un emplacement libre pour les placer.</p>` : ''}
   <h2 class="sec">Mes vins</h2>${Object.entries(c).filter(([id]) => !filtre || ph(id) === filtre).map(([id, n]) => `<button class="lig" data-a="vin" data-v="${id}">${img(id)}<span><h3>${esc(vins[id].nom)}</h3><p class="app">${esc(vins[id].app)}, ${vins[id].mil}<br>${ph(id)}</p></span><span class="q" aria-label="${pl(n, 'bouteille')}">${n}</span></button>`).join('') || '<p class="ecart">La cave est vide.</p>'}`;
   neufs = [];
