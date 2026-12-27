@@ -1,7 +1,24 @@
 // Permet d'ouvrir l'application sans connexion. Changer VERSION à chaque publication.
-const VERSION = 'macave-0.4.1';
-const CODE = ['./', 'manifest.webmanifest', 'interface/style.css', 'interface/lancement.js', 'interface/interface.js', 'logique/regles.js', 'donnees/reglages.js', 'donnees/exemples.js', 'donnees/sauvegarde.js', 'donnees/analyses.js'];
+const VERSION = 'macave-0.5.0';
+const CODE = ['./', 'manifest.webmanifest', 'interface/style.css', 'interface/lancement.js', 'interface/interface.js', 'interface/cave-projection.js', 'interface/cave3d.js', 'logique/regles.js', 'donnees/reglages.js', 'donnees/exemples.js', 'donnees/sauvegarde.js', 'donnees/analyses.js'];
 const IMAGES = [
+  'interface/img/cave3d/cabinet.webp',
+  'interface/img/cave3d/cabinet-z.png',
+  'interface/img/cave3d/clayette.webp',
+  'interface/img/cave3d/clayette-z.png',
+  'interface/img/cave3d/rouge.webp',
+  'interface/img/cave3d/rouge-z.png',
+  'interface/img/cave3d/blanc.webp',
+  'interface/img/cave3d/blanc-z.png',
+  'interface/img/cave3d/rose.webp',
+  'interface/img/cave3d/rose-z.png',
+  'interface/img/cave3d/effervescent.webp',
+  'interface/img/cave3d/effervescent-z.png',
+  'interface/img/cave3d/debout-rouge.webp',
+  'interface/img/cave3d/debout-blanc.webp',
+  'interface/img/cave3d/debout-rose.webp',
+  'interface/img/cave3d/debout-effervescent.webp',
+
   'icones/icone-180.png',
   'icones/icone-192.png',
   'icones/icone-512.png',

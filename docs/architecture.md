@@ -8,6 +8,7 @@
 - La note du millésime et la note générale de la cuvée sont deux champs distincts. Une note absente reste vide : elle n'est jamais remplacée ni estimée.
 - La ressemblance avec les vins de référence est toujours présentée comme une estimation, avec son explication.
 - Home Assistant n'est jamais obligatoire.
+- La scène LS117BLACK utilise des rendus de véritables maillages 3D, avec leurs cartes de profondeur et des ombres physiques. Elle est composée localement, en WebGL 2 ou dans Canvas 2D selon l’appareil, sans serveur ni transfert de l’inventaire. La couleur et les emplacements suivent la cave enregistrée. Les bouteilles du meuble sont des modèles génériques selon leur couleur : le détail de la clayette affiche les vraies fiches et les photos disponibles. L’ouverture des clayettes est une animation virtuelle.
 
 ## Hébergement
 
@@ -24,4 +25,4 @@ L'application est publiée par GitHub Pages depuis `main`, comme Mes Courses : h
 ## Questions ouvertes
 
 - Faut-il une sauvegarde automatique hors de l'iPhone, par exemple sur le mini-PC, en plus de la copie manuelle.
-- Nombre de clayettes et d'emplacements de la véritable cave.
+- La LS117BLACK comporte cinq clayettes fixes. L'interface conserve les 30 emplacements actuels (cinq fois six), sans migration de sauvegarde ; la représentation des bouteilles empilées reste à définir.
