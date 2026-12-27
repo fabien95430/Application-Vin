@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette Ma Cave</title>
+<meta name="claude:search" content="Maquette interactive d'une application mobile de cave à vin en français. On y choisit des offres de vins, on gère une cave en bois à cinq clayettes, on note ses dégustations et on consulte ses statistiques. Style ivoire, bordeaux et bois, avec une ouverture animée où un verre se remplit de vin rouge.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f1e6">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="app">
+<main><section class="vue" id="achats" aria-label="Achats"></section><section class="vue" id="cave" aria-label="Cave"></section><section class="vue" id="gouts" aria-label="Goûts"></section><section class="vue" id="stats" aria-label="Statistiques"></section></main>
+<button id="barre" class="off" data-a="liste"></button>
+<nav aria-label="Navigation">
+<button data-a="onglet" data-v="achats"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM8.500 8V6.500a3.500 3.500 0 017 0V8"/></svg>Achats</button>
+<button data-a="onglet" data-v="cave"><svg viewBox="0 0 24 24"><path d="M10 2.500h4M10.300 2.500v6C8.300 10 7.500 11 7.500 13v8.500h9V13c0-2-.8-3-2.800-4.500v-6M7.500 14.500h9M7.500 18.500h9"/></svg>Cave</button>
+<button data-a="onglet" data-v="gouts"><svg viewBox="0 0 24 24"><path d="M7.500 3h9c1.200 5.500.3 10.500-4.500 10.500S6.300 8.500 7.500 3zM12 13.500V21M8.500 21h7M7 8.500h10"/></svg>Goûts</button>
+<button data-a="onglet" data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Statistiques</button></nav>
+<div id="dit" role="status"></div>
+<div id="lance"><canvas aria-label="Un verre se remplit de vin rouge" role="img"></canvas><p class="did">Ma Cave</p></div>
+</div><dialog id="fiche" aria-label="Fiche"></dialog>
+<script src="donnees.js"></script><script src="logique.js"></script><script src="lancement.js"></script><script src="interface.js"></script></body></html>

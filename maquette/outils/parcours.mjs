@@ -1,0 +1,18 @@
+import {createRequire} from 'module';const {chromium}=createRequire('/opt/node-tools/')('playwright');
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',proxy:{server:process.env.HTTPS_PROXY,bypass:'127.0.0.1'}});
+const x=await b.newContext({viewport:{width:402,height:874},deviceScaleFactor:1.5,hasTouch:true,isMobile:true,locale:'fr-FR'});const p=await x.newPage();
+const err=[];p.on('pageerror',e=>err.push(e.message));p.on('console',m=>m.type()=='error'&&err.push(m.text()));
+const S=async n=>{await p.waitForTimeout(550);await p.screenshot({path:`rendus/${n}.png`})};
+const t=(a,v,s='')=>p.locator(`${s} [data-a="${a}"]${v!=null?`[data-v="${v}"]`:''}`).first().click();
+await p.goto('http://127.0.0.1:8123/');await p.waitForTimeout(1000);await p.mouse.click(200,400);await p.waitForTimeout(1500);
+await S('a1');await p.evaluate(()=>document.querySelector('#achats').scrollTop=560);await S('a2');await p.evaluate(()=>document.querySelector('#achats').scrollTop=0);
+await t('tri','gout');await S('a3');await t('vin','ebauche','#achats');await S('a4');await t('capture');await S('a5');await t('fermer');
+await t('criteres');await S('a6');await t('cp','1');await p.locator('dialog .btn.large').click();
+await t('ajouter','ebauche','#achats');await S('a7');await t('liste');await S('l1');await t('confirmer');await p.waitForTimeout(2600);await S('c1');
+await p.evaluate(()=>document.querySelector('#cave').scrollTop=600);await S('c2');await p.evaluate(()=>document.querySelector('#cave').scrollTop=0);
+await t('vin','croquis','#cave');await S('c3');await t('boire');await t('etoile','5');await S('c4');await t('enregistrer');
+await t('nouveau');await p.fill('#fnom','Test <b>x</b>');await p.fill('#fmil','2021');await p.fill('#fprix','12,50');await S('c5');await p.locator('#f .btn').click();
+await t('onglet','gouts');await S('g1');await p.evaluate(()=>document.querySelector('#gouts').scrollTop=480);await S('g2');
+await t('onglet','stats');await p.waitForTimeout(2200);await S('s1');await p.evaluate(()=>document.querySelector('#stats').scrollTop=9999);await S('s2');
+console.log(await p.evaluate(()=>{const o=[];for(const v of document.querySelectorAll('.vue'))o.push(v.id+':'+v.scrollWidth+'/'+v.clientWidth);const E=JSON.parse(localStorage['macave-maquette-1']);return o.join(' ')+' cave='+E.cave.filter(Boolean).length+' attente='+E.attente.length+' liste='+E.liste.length}));
+console.log('erreurs',err);await b.close();
