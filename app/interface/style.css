@@ -34,7 +34,7 @@ p{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor
 .haut{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.haut .n{font-size:38px;line-height:.95;color:var(--vin);font-variant-numeric:lining-nums;text-align:right}
 .haut .abs{font-size:13px;line-height:1.25;color:var(--orf);max-width:92px;text-align:right}
 .app{font-size:14px;color:var(--doux);margin-top:3px}.offre .prix{margin-top:8px}.offre .prix b{font-size:20px}
-.pq{font-size:14px;line-height:1.45;margin-top:10px;padding-top:10px;border-top:1px solid var(--sable)}.pq b{color:var(--vin)}.une .pq{margin-top:42px;border-color:#cdb993}
+.pq{font-size:14px;line-height:1.45;margin-top:10px;padding-top:10px;border-top:1px solid var(--sable)}.pq b{color:var(--vin)}.corps{min-height:400px}.une .pq{margin-top:14px;border-color:#cdb993}
 .ex{font-size:13px;color:var(--orf)}
 .ecart{font-size:14px;color:var(--doux);padding:20px 0}.ecart li{margin:4px 0}.ecart ul{padding-left:18px;margin:8px 0 0}
 #barre{position:absolute;left:14px;right:14px;bottom:calc(var(--bas) + 86px);min-height:58px;border-radius:29px;background:var(--vin);color:#fbf5ea;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 22px;box-shadow:0 10px 24px rgba(60,16,16,.28);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s;font-size:15px}
@@ -86,3 +86,4 @@ label{display:block;font-size:14px;color:var(--doux);margin-top:14px}input,selec
 #mode{position:absolute;left:0;right:0;bottom:calc(var(--bas) + 73px);min-height:44px;background:var(--beige);border-top:1px solid var(--sable);display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:14px}
 .demo .vue{padding-bottom:calc(var(--bas) + 146px)}.demo .vue.liste-ouverte{padding-bottom:calc(var(--bas) + 216px)}.demo #barre{bottom:calc(var(--bas) + 128px)}
 .demo #dit{bottom:calc(var(--bas) + 200px)}
+.photo{aspect-ratio:3/10;object-fit:contain;mix-blend-mode:multiply;filter:none!important}.vraie{display:block;width:100%;height:auto;margin-top:16px;border-radius:14px;box-shadow:0 0 0 1px var(--sable)}

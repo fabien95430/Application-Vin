@@ -1,0 +1,15 @@
+{
+  "format": "ma-cave-analyse",
+  "version": 1,
+  "vente": "Vente d'exemple",
+  "offres": [
+    { "id": "clos-du-croquis-2019", "nom": "Clos du Croquis", "millesime": 2019, "couleur": "Rouge", "appellation": "Lalande-de-Pomerol", "region": "Bordeaux", "lot": 6, "prix_lot": 59.4,
+      "vivino": { "millesime": { "note": 4.2, "avis": 312 }, "cuvee": { "note": 4.0, "avis": 1840 } },
+      "cepages": [{ "nom": "Merlot", "part": 80 }, { "nom": "Cabernet franc", "part": 20 }], "aromes": ["prune", "violette"],
+      "gout": { "tanins": 62, "rondeur": 80, "structure": 66, "fruit": 72, "boise": 48 }, "garde": { "des": 2025, "apogee": null, "avant": 2031 }, "capture": "captures/clos-du-croquis-2019.png", "bouteille": null },
+    { "id": "les-epures-2022", "nom": "Les Épures", "millesime": 2022, "couleur": "Rouge", "appellation": "Pic Saint-Loup", "region": "Languedoc", "lot": 3, "prix_lot": 20.7,
+      "vivino": { "millesime": null, "cuvee": null }, "cepages": [{ "nom": "Syrah", "part": null }], "aromes": [], "gout": null, "garde": null, "capture": null, "bouteille": null },
+    { "id": "blanc-de-trait-2023", "nom": "Blanc de Trait", "millesime": 2023, "couleur": "Blanc", "lot": 6, "prix_lot": 35.4 },
+    { "id": "illisible", "nom": "Offre floue", "couleur": "Rouge", "lot": 6, "prix_lot": null }
+  ]
+}

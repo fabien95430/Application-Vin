@@ -2,7 +2,7 @@
 
 Application personnelle pour choisir des vins en vente privée, gérer ma cave et mieux connaître mes goûts. Elle s'installe sur iPhone depuis le navigateur (PWA) et peut être hébergée sur un mini-PC.
 
-**État : maquette validée, application installable, avec une cave vide à remplir et une sauvegarde à exporter.** Prochaine étape : l'import des analyses de ventes.
+**État : maquette validée, application installable, avec une cave vide à remplir et une sauvegarde à exporter.** Les analyses de ventes publiées dans `analyses/` s'affichent dans l'onglet Achats.
 
 Pour l'essayer sur ordinateur : `npm start`, puis http://localhost:8123/app/. Tests : `npm test`.
 
@@ -23,4 +23,5 @@ Les dossiers sont créés au fur et à mesure, quand ils ont un contenu.
 ## Documentation
 
 - [Méthode de travail](docs/methode.md) : branches, pull requests, versions
+- [Format d'une analyse](docs/format-analyse.md) et [consignes pour ChatGPT](analyses/CONSIGNES-CHATGPT.md)
 - [Architecture](docs/architecture.md) : principes et questions ouvertes
