@@ -110,7 +110,13 @@ function stats() {
   <div class="pied"><button class="lien" data-a="revoir">Revoir l’ouverture</button><button class="lien" data-a="demo" data-v="${demo ? '' : '1'}">${demo ? 'Revenir à ma cave' : 'Voir avec des exemples'}</button></div>`;
 }
 const rendre = () => { $('#mode').hidden = !demo; $('#app').classList.toggle('demo', demo); achats(); cave(); gouts(); stats(); return garde(); };
-const va = n => { vue = n; document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
+const va = n => { vue = n; $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
+// Application installée : iOS peut annoncer une hauteur trop courte alors que la page passe sous l'heure.
+// La marge du haut n'existe que dans ce cas ; on prend alors la hauteur réelle de l'écran.
+const ecran = () => { const t = document.createElement('div'); t.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)'; document.body.append(t); const haut = t.offsetHeight; t.remove();
+  const plein = haut > 0 && innerWidth < innerHeight && innerWidth < 500 && (navigator.standalone || matchMedia('(display-mode:standalone)').matches);
+  document.documentElement.style.setProperty('--ecran', plein ? Math.max(screen.width, screen.height) + 'px' : '100%'); };
+ecran(); addEventListener('resize', ecran);
 let tDit; const dit = m => { const d = $('#dit'); d.textContent = m; d.classList.add('on'); clearTimeout(tDit); tDit = setTimeout(() => d.classList.remove('on'), 2400); };
 const X = '<button class="ferme" data-a="fermer" aria-label="Fermer"><svg viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15"/></svg></button>';
 const ouvre = h => { dlg.innerHTML = X + `<div class="int">${h}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; };
