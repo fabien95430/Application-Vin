@@ -79,9 +79,9 @@ window.CAVE3D = (() => {
     const [L, H, E] = m.planche, avec = (p, f) => p.map(([s, r]) => [s * m.longueur / TRACE + m.capsule, r + (f || 0)]);
     bloc('clayette', () => {
       g.boite(-L / 2, L / 2, 0, E, -H, 0, BOIS, true);
-      g.boite(-L / 2 + 8, L / 2 - 8, E, 661, -14, -9, NOIR);
-      for (let i = 0; i <= 12; i++) { const x = -L / 2 + 16 + i * (L - 32) / 12; g.boite(x - 1.6, x + 1.6, E, 657, -9, -5.5, METAL); }
-      for (const s of [-1, 1]) { const x = s * (L / 2 - 2); g.boite(x - 3, x + 3, 6, 659, -12, 14, METAL); g.boite(x - 4.5, x + 4.5, 4, 26, -16, 26, METAL); }
+      g.boite(-L / 2 + 8, L / 2 - 8, E, 442, -14, -9, NOIR);
+      for (let i = 0; i <= 12; i++) { const x = -L / 2 + 16 + i * (L - 32) / 12; g.boite(x - 1.6, x + 1.6, E, 438, -9, -5.5, METAL); }
+      for (const s of [-1, 1]) { const x = s * (L / 2 - 2); g.boite(x - 3, x + 3, 6, 440, -12, 14, METAL); g.boite(x - 4.5, x + 4.5, 4, 26, -16, 26, METAL); }
     });
     for (const [nom, c] of Object.entries(CORPS)) bloc(nom, () => {
       g.tour(avec(c.verre.map(([s, r]) => [s, r + (m.rayon - 48) * Math.max(0, (r - 34) / 14)])), VERRE); g.tour(avec(c.capsule), CAPSULE); g.disque(m.capsule, 22.5, 0);
@@ -114,7 +114,7 @@ window.CAVE3D = (() => {
     if(M<.5){float F=pow(1.-nv,3.),tr=smoothstep(.15,1.,1.-abs(N.x))*smoothstep(-.25,.75,N.z);c=verre*(.35+.65*jour)+lueur*(.34*F+.17*tr*(1.-tr)*2.);c*=mix(.5,1.,smoothstep(0.,.75,nv));
       c+=vec3(1.,.96,.90)*reflets(N,P.y)+vec3(1.,.72,.42)*.10*pow(max(N.z,0.),24.)+studio(R)*F*.25;
       // Du bas de l'étiquette au fond : le verre s'éclaire, et l'arrondi du talon se détache du meuble noir.
-      float t=P.y-decal.y,h=smoothstep(-.1,.7,N.z);c+=h*smoothstep(500.,532.,t)*(lueur*.30+verre*.12)+h*(lueur*.5+vec3(.30,.24,.16))*smoothstep(612.,634.,t);}
+      float t=P.y-decal.y,h=smoothstep(-.1,.7,N.z);c+=h*smoothstep(326.,347.,t)*(lueur*.30+verre*.12)+h*(lueur*.5+vec3(.30,.24,.16))*smoothstep(397.,412.,t);}
     else if(M<2.5){vec3 b=capsule;if(M>1.5){vec4 s=texture(matieres,vec2(T.x*.125,(56.+T.y*128.)/192.));b=mix(b*(.62+.42*s.g*2.),mix(vec3(.93,.70,.36),b*.42,step(.52,capsule.g)),s.r*.92);}
       float e=pow(max(dot(R,L),0.),14.);c=b*(.40+.78*jour)+mix(vec3(1.),b,.55)*(e*.40+studio(R)*.30);c+=mix(vec3(1.),b,.4)*reflets(N,P.y)*.9;if(M>1.5)c=b*1.02+vec3(.05,.035,.02);}
     else if(M<3.5){vec4 s=texture(etiquettes,zone.xy+T*zone.zw);c=s.rgb*(.66+.40*jour)*vec3(1.,.97,.91)*mix(.62,1.,smoothstep(.05,.75,N.z));c+=reflets(N,P.y)*.10;}
@@ -122,7 +122,7 @@ window.CAVE3D = (() => {
     else if(M<5.5)c=vec3(.050,.044,.040);
     else c=vec3(.30,.285,.27)*(.5+.7*jour)+studio(R)*.5;
     // Le fond du meuble est dans l'ombre : la clayette du dessus cache le bout des bouteilles, qui se découvre quand elles avancent.
-    float y=P.y,f=mix(1.,.10,smoothstep(345.,525.,y));f*=mix(1.,.82,smoothstep(-40.,60.,y));
+    float y=P.y,f=mix(1.,.10,smoothstep(200.,380.,y));f*=mix(1.,.82,smoothstep(-40.,60.,y));
     if(M<3.5&&M>.5)c*=dessous;c*=f*(1.-ombre*smoothstep(-20.,60.,y)*.25);c+=c*vec3(.34,.17,.02)*led*smoothstep(0.,.9,N.z)*smoothstep(0.,120.,y);
     sortie=vec4(clamp(c,0.,1.)*eclat+vec3(.012,.010,.009)*(1.-eclat),1.);}`;
 

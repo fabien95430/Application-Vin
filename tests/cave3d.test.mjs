@@ -36,10 +36,13 @@ test('à angle fixe, c’est la sortie qui découvre le fond des bouteilles, cac
 test('sous une clayette ouverte, le bout des capsules reste visible',()=>{
  for(let r=1;r<5;r++)assert.ok(F(M,r-1,0,0,-M.planche[1],1)[1]<F(M,r,0,M.capsule,M.axe+27,0)[1],'clayette '+(r+1));
 });
+test('une bouteille a de vraies proportions : environ quatre fois plus longue que large',()=>{
+ const p=M.longueur/(2*M.rayon);assert.ok(p>3.8&&p<4.3,String(p));
+});
 test('les bouteilles gardent leur forme : peu de fuite vers le fond et presque pas d’inclinaison sur les côtés',()=>{
  for(const o of [0,1]){
   const devant=F(M,2,C.abscisse(M,5),M.capsule,M.axe,o),fond=F(M,2,C.abscisse(M,5),M.capsule+M.longueur,M.axe,o);
-  assert.ok(fond[2]/devant[2]>.87,'fuite');assert.ok(devant[0]-fond[0]<.33*M.pas,'inclinaison');
+  assert.ok(fond[2]/devant[2]>.87,'fuite');assert.ok(devant[0]-fond[0]<.25*M.pas,'inclinaison');
  }
 });
 test('le verre reste visible entre l’étiquette et le fond, clayette rentrée ou ouverte',()=>{
