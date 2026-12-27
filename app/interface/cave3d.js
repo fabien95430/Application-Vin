@@ -14,10 +14,16 @@ window.CAVE3D = (() => {
   const cible = row => Array.from({ length: N }, (_, r) => r === row ? 1 : 0);
   const abscisse = (m, k) => (k - (K - 1) / 2) * m.pas;
 
+  // Regard sur une clayette : presque de face quand elle est rentrée, plus plongeant quand elle sort.
+  // « haut » cale le bord avant de la planche, qui descend régulièrement.
+  function regard(m, r, ouverture) {
+    const oeil = m.oeil + (m.oeilOuvert - m.oeil) * ouverture, bord = m.recul / (m.recul - m.sortie * ouverture);
+    return { oeil, haut: m.marge[1] + m.planches[r] + m.chute * ouverture - oeil * (bord - 1) };
+  }
   // Point de la clayette r (x vers la droite, y vers le fond, z vers le haut) vers l'image.
   function projette(m, r, x, y, z, ouverture = 0) {
-    const f = m.recul / (m.recul + y - m.sortie * ouverture);
-    return [m.marge[0] + m.centre + x * f, m.marge[1] + m.planches[r] - m.oeil - (z - m.oeil) * f, f];
+    const f = m.recul / (m.recul + y - m.sortie * ouverture), v = regard(m, r, ouverture);
+    return [m.marge[0] + m.centre + x * f, v.haut - v.oeil - (z - v.oeil) * f, f];
   }
   // Ce qui est dessiné : cinq clayettes et une bouteille par place occupée, au même décalage que sa clayette.
   function objets(m, places, ouvertures) {
@@ -84,7 +90,7 @@ window.CAVE3D = (() => {
     for (const [nom, c] of Object.entries(CORPS)) bloc(nom, () => {
       g.tour(avec(c.verre.map(([s, r]) => [s, r + (m.rayon - 48) * Math.max(0, (r - 34) / 14)])), VERRE); g.tour(avec(c.capsule), CAPSULE); g.disque(m.capsule, 22.5, 0);
       const [a, b] = m.etiquette, p = []; for (let i = 0; i <= 6; i++) p.push([a + (b - a) * i / 6, m.rayon + .5]);
-      g.tour(avec(p), PAPIER, -1.36, 1.36, 40, true);
+      g.tour(avec(p), PAPIER, -1.5, 1.5, 40, true);
     });
     return { sommets: new Float32Array(g.v), indices: new Uint32Array(g.idx), blocs: t };
   }
@@ -112,7 +118,7 @@ window.CAVE3D = (() => {
     if(M<.5){float F=pow(1.-nv,3.),tr=smoothstep(.15,1.,1.-abs(N.x))*smoothstep(-.25,.75,N.z);c=verre*(.35+.65*jour)+lueur*(.34*F+.17*tr*(1.-tr)*2.);c*=mix(.5,1.,smoothstep(0.,.75,nv));
       c+=vec3(1.,.96,.90)*reflets(N,P.y)+vec3(1.,.72,.42)*.10*pow(max(N.z,0.),24.)+studio(R)*F*.25;
       // Du bas de l'étiquette au fond : le verre s'éclaire, et l'arrondi du talon se détache du meuble noir.
-      float t=P.y-decal.y,h=smoothstep(-.1,.7,N.z);c+=h*smoothstep(318.,345.,t)*(lueur*.30+verre*.12)+h*(lueur*.5+vec3(.30,.24,.16))*smoothstep(396.,412.,t);}
+      float t=P.y-decal.y,h=smoothstep(-.1,.7,N.z);c+=h*smoothstep(330.,352.,t)*(lueur*.30+verre*.12)+h*(lueur*.5+vec3(.30,.24,.16))*smoothstep(396.,412.,t);}
     else if(M<2.5){vec3 b=capsule;if(M>1.5){vec4 s=texture(matieres,vec2(T.x*.125,(56.+T.y*128.)/192.));b=mix(b*(.62+.42*s.g*2.),mix(vec3(.93,.70,.36),b*.42,step(.52,capsule.g)),s.r*.92);}
       float e=pow(max(dot(R,L),0.),14.);c=b*(.40+.78*jour)+mix(vec3(1.),b,.55)*(e*.40+studio(R)*.30);c+=mix(vec3(1.),b,.4)*reflets(N,P.y)*.9;if(M>1.5)c=b*1.02+vec3(.05,.035,.02);}
     else if(M<3.5){vec4 s=texture(etiquettes,zone.xy+T*zone.zw);c=s.rgb*(.66+.40*jour)*vec3(1.,.97,.91)*mix(.62,1.,smoothstep(.05,.75,N.z));c+=reflets(N,P.y)*.10;}
@@ -121,7 +127,7 @@ window.CAVE3D = (() => {
     else c=vec3(.30,.285,.27)*(.5+.7*jour)+studio(R)*.5;
     // La lumière baisse vers le fond du meuble, sans jamais cacher le fond des bouteilles.
     float y=P.y,f=mix(1.,.60,smoothstep(130.,500.,y));f*=mix(1.,.82,smoothstep(-40.,60.,y));
-    if(M<3.5&&M>.5)c*=dessous;c*=f*(1.-ombre*smoothstep(-20.,60.,y)*.45);c+=c*vec3(.34,.17,.02)*led*smoothstep(0.,.9,N.z)*smoothstep(0.,120.,y);
+    if(M<3.5&&M>.5)c*=dessous;c*=f*(1.-ombre*smoothstep(-20.,60.,y)*.25);c+=c*vec3(.34,.17,.02)*led*smoothstep(0.,.9,N.z)*smoothstep(0.,120.,y);
     sortie=vec4(clamp(c,0.,1.)*eclat+vec3(.012,.010,.009)*(1.-eclat),1.);}`;
 
   const TX = 256, TY = 232, AW = K * TX, AH = N * TY;
@@ -142,17 +148,17 @@ window.CAVE3D = (() => {
       if (fin) gl.texParameterf(gl.TEXTURE_2D, fin.TEXTURE_MAX_ANISOTROPY_EXT, 8); };
     const charge = (unite, img) => { gl.activeTexture(gl.TEXTURE0 + unite); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); };
     texture(0, matieres); texture(1, atlas); gl.uniform1i(u.matieres, 0); gl.uniform1i(u.etiquettes, 1);
-    gl.uniform4f(u.ecran, m.width, m.height, m.marge[0] + m.centre, 0); gl.uniform4f(u.cam, m.recul, m.oeil, m.recul - 500, m.recul + 700); gl.enable(gl.DEPTH_TEST);
+    gl.uniform4f(u.ecran, m.width, m.height, m.marge[0] + m.centre, 0); gl.enable(gl.DEPTH_TEST);
     return {
       etiquettes: () => charge(1, atlas),
       dessine(liste, ouvertures) {
         gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         for (const o of liste) {
-          const [a, n] = g.blocs[o.type], t = TEINTES[o.couleur || 'Rouge'], b = o.place >= 0, i = b ? o.place : 0;
-          gl.uniform3f(u.decal, o.x, o.avance, b ? m.axe : 0); gl.uniform1f(u.haut, m.marge[1] + m.planches[o.clayette]);
+          const v = regard(m, o.clayette, ouvertures[o.clayette] || 0), [a, n] = g.blocs[o.type], t = TEINTES[o.couleur || 'Rouge'], b = o.place >= 0, i = b ? o.place : 0;
+          gl.uniform3f(u.decal, o.x, o.avance, b ? m.axe : 0); gl.uniform1f(u.haut, v.haut); gl.uniform4f(u.cam, m.recul, v.oeil, m.recul - 500, m.recul + 700);
           gl.uniform3fv(u.verre, t[0]); gl.uniform3fv(u.lueur, t[1]); gl.uniform3fv(u.capsule, t[2]); gl.uniform1f(u.eclat, o.eclat);
           gl.uniform4f(u.zone, (i % K * TX + 2) / AW, (Math.floor(i / K) * TY + 2) / AH, (TX - 4) / AW, (TY - 4) / AH);
-          gl.uniform1f(u.ombre, o.clayette ? ouvertures[o.clayette - 1] : 0); gl.uniform1f(u.led, o.clayette ? .25 : 1);
+          gl.uniform1f(u.ombre, o.clayette ? ouvertures[o.clayette - 1] : 0); gl.uniform1f(u.led, o.clayette ? .7 : 1);
           gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, a * 4);
         }
       },
