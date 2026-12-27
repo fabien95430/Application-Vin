@@ -47,6 +47,6 @@ test('tous les rendus et cartes de profondeur existent et sont inscrits au cache
   const path='interface/img/cave3d/'+f;assert.ok(existsSync(new URL(path,racine)),path);assert.ok(sw.includes("'"+path+"'"),path);
  }
  for(const n of ['rouge','blanc','rose','effervescent']){
-  const path='interface/img/cave3d/debout-'+n+'.webp';assert.ok(existsSync(new URL(path,racine)));assert.ok(sw.includes("'"+path+"'"));
+  const path='interface/img/type-'+n+'.webp';assert.ok(existsSync(new URL(path,racine)));assert.ok(sw.includes("'"+path+"'"));
  }
 });
