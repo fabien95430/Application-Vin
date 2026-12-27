@@ -1,4 +1,4 @@
-// Les vrais vins de référence de Fabien et les critères par défaut.
+// Les vins de référence de départ (modifiables dans Goûts) et les critères par défaut.
 // Le goût des références (0 à 100) est une estimation de départ.
 window.REGLAGES = {
   references: [

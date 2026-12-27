@@ -1,9 +1,9 @@
 // Lecture, enregistrement, export et restauration des données personnelles.
 // Tout reste dans le navigateur du téléphone ; rien n'est envoyé.
 window.SAUVEGARDE = (() => {
-  const FORMAT = 'ma-cave', VERSION = 1, PLACES = 30;
+  const FORMAT = 'ma-cave', VERSION = 1, PLACES = 30, MAX_REFERENCES = 4;
   const COULEURS = ['Rouge', 'Blanc', 'Rosé', 'Effervescent'];
-  const vide = criteres => ({ vins: {}, cave: Array(PLACES).fill(null), attente: [], prix: {}, notes: [], histo: [], liste: [], criteres: JSON.parse(JSON.stringify(criteres)), exporte: null });
+  const vide = criteres => ({ vins: {}, cave: Array(PLACES).fill(null), attente: [], prix: {}, notes: [], histo: [], liste: [], criteres: JSON.parse(JSON.stringify(criteres)), references: null, exporte: null });
   const texte = (x, max = 120) => typeof x === 'string' ? x.slice(0, max) : '';
   const nombre = (x, min, max) => typeof x === 'number' && isFinite(x) && x >= min && x <= max ? x : null;
   const date = x => /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null;
@@ -20,6 +20,9 @@ window.SAUVEGARDE = (() => {
     if (/^\.\.\/analyses\/[a-z0-9-]+\/bouteilles\/[\w-]+\.(webp|jpe?g|png)$/i.test(v.photo)) r.photo = v.photo;
     return r;
   };
+  // Vin de référence : une copie complète, qui reste valable si le vin quitte la cave.
+  const reference = x => { const v = vin(x); if (!v || !v.gout) return null; const r = { nom: v.nom, mil: v.mil, app: v.app, cepages: texte(x.cepages, 200), texte: texte(x.texte, 400), gout: v.gout };
+    if (typeof x.vin === 'string' && /^[A-Za-z][\w-]{0,160}$/.test(x.vin)) r.vin = x.vin; return r; };
   // Ne garde que des données bien formées : un fichier abîmé ne doit pas casser l'application.
   const nettoie = (brut, criteres) => {
     const b = objet(brut), e = vide(criteres), ok = id => typeof id === 'string' && Object.hasOwn(e.vins, id);
@@ -34,6 +37,8 @@ window.SAUVEGARDE = (() => {
     if (typeof c.rouge === 'boolean') e.criteres.rouge = c.rouge;
     if (lots.length) e.criteres.lots = lots;
     if (nombre(c.prixMax, 1, 1000)) e.criteres.prixMax = c.prixMax;
+    const refs = liste(b.references).map(x => reference(x)).filter(Boolean).slice(0, MAX_REFERENCES);
+    if (refs.length) e.references = refs; // null : les références de départ
     e.exporte = date(b.exporte);
     return e;
   };
@@ -45,5 +50,5 @@ window.SAUVEGARDE = (() => {
     return { date: date(f.date), etat: nettoie(f.donnees, criteres) };
   };
   const bouteilles = e => [...e.cave, ...e.attente].filter(Boolean).length;
-  return { vide, vin, nettoie, enFichier, depuisFichier, bouteilles };
+  return { MAX_REFERENCES, vide, vin, nettoie, enFichier, depuisFichier, bouteilles };
 })();

@@ -10,7 +10,8 @@ const lit = () => { let t = null; try { t = localStorage.getItem(CLE); } catch {
 // Ventes lues dans le dépôt. La liste d'achats peut mélanger plusieurs ventes.
 let ventes = [], illisibles = [], lecture = 'encours', choisie = null;
 const vente = () => ventes.find(v => v.dossier === choisie) || ventes[0];
-const D = { references: R.references, analyse: X0.analyse,
+const D = { analyse: X0.analyse,
+  get references() { return E.references || R.references; },
   get vins() { return demo ? X0.vins : Object.assign({}, ...ventes.map(v => v.vins)); },
   get offres() { return demo ? X0.offres : vente()?.offres || []; },
   get toutes() { return demo ? X0.offres : ventes.flatMap(v => v.offres); } };
@@ -62,8 +63,8 @@ function achats() {
   let h = `${exemple()}<header class="tete"><h1>Achats</h1><button class="btn creux" data-a="criteres">Filtrer</button></header>
   ${choix || (demo ? '' : `<p class="sous">${esc(vente().nom)}, ${court(vente().date)}</p>`)}
   <div class="onglets2"><button data-a="tri" data-v="note" aria-pressed="${tri === 'note'}">Mieux notés</button><button data-a="tri" data-v="gout" aria-pressed="${tri === 'gout'}">Proches de mes goûts</button></div>
-  <p class="sous expl">${pl(ok.length, c.rouge ? 'vin rouge' : 'vin').replace('vin rouges', 'vins rouges')} à moins de ${c.prixMax} € la bouteille.${tri === 'gout' ? ' Ressemblance estimée, expliquée dans Détails.' : ''}</p>`;
-  h += ok.length ? ok.map(o => carteOffre(o, vins[o.vin], p)).join('') : `<p class="ecart">${valides.length ? 'Le goût de ces vins n’est pas renseigné.' : 'Aucune offre ne correspond. Élargissez la sélection avec « Filtrer ».'}</p>`;
+  <p class="sous expl">${pl(ok.length, c.rouge ? 'vin rouge' : 'vin').replace('vin rouges', 'vins rouges')} à moins de ${c.prixMax} € la bouteille.${tri === 'gout' ? ` Ressemblance estimée avec ${new Intl.ListFormat('fr').format([...D.references.map(r => esc(r.nom)), ...(E.notes.length ? ['vos notes'] : [])])}.` : ''}</p>`;
+  h += ok.length ? ok.map(o => carteOffre(o, vins[o.vin], p)).join('') : `<p class="ecart">${valides.length ? 'Le goût de ces vins n’est pas renseigné.' : 'Aucune offre ne correspond. Élargissez la sélection avec « Filtrer ».'}</p>`;
   if (ecartes) h += `<details class="ecart"><summary>${pl(ecartes, 'offre')} non affichée${ecartes > 1 ? 's' : ''}</summary><ul>${non.map(o => `<li>${esc(vins[o.vin].nom)} : ${o.rejet.join(', ')}</li>`).join('')}${sansGout.map(o => `<li>${esc(vins[o.vin].nom)} : goût non renseigné</li>`).join('')}${erreurs.map(x => `<li>À corriger dans l’analyse. ${esc(x)}</li>`).join('')}</ul></details>`;
   $('#achats').innerHTML = h;
   const sel = D.toutes.filter(o => E.liste.includes(o.vin)), b = $('#barre'), vis = vue === 'achats' && sel.length;
@@ -88,10 +89,10 @@ function gouts() {
   const vins = V(), p = profil(), acc = (f) => { const m = {}; E.notes.filter(n => vins[n.vin]).forEach(n => f(vins[n.vin]).forEach(([k, w]) => { (m[k] ??= { s: 0, w: 0 }); m[k].s += n.note * (w || 1); m[k].w += w || 1; })); return Object.entries(m).map(([k, x]) => [k, x.s / x.w]).sort((a, b) => b[1] - a[1]).slice(0, 4); };
   const lst = a => a.map(([k, n]) => `<div class="pref"><span>${esc(k)}</span><span>${dec(n)} sur 5</span><span class="rail"><i style="width:${n * 20}%"></i></span></div>`).join('') || '<p class="ecart" style="padding:6px 0">À découvrir avec vos premières notes.</p>';
   $('#gouts').innerHTML = `${exemple()}<header class="tete"><h1>Goûts</h1><button class="btn" data-a="noter">Noter un vin</button></header>
-  <p class="sous">Mes deux vins de référence</p>
-  <div class="ref">${D.references.map(r => `<article>${img('vierge')}<h3>${r.nom}</h3><p>${r.app}, ${r.mil}</p><p>${r.cepages}</p><p>${r.texte}</p></article>`).join('')}</div>
-  <p class="ex" style="margin-top:10px">Bouteilles sans étiquette en attendant vos photos.</p>
-  <h2 class="sec">Mon profil</h2>${barres(p)}<p class="ex" style="margin-top:8px">Valeurs de départ estimées, à corriger ensemble. Le profil évolue quand vous notez un vin dont le goût est renseigné.</p>
+  <p class="sous">Mes vins de référence. Ils décident du classement « Proches de mes goûts » dans Achats.</p>
+  <div class="ref">${D.references.map((r, i) => `<article>${img(r.vin || 'vierge')}<h3>${esc(r.nom)}</h3><p>${esc(r.app)}, ${r.mil}</p><button class="lien" data-a="ref" data-v="${i}" aria-label="Changer ${esc(r.nom)}">Changer</button></article>`).join('')}</div>
+  ${D.references.length < S.MAX_REFERENCES ? '<button class="btn creux large" style="margin-top:16px" data-a="choisirref" data-v="">Ajouter un vin de référence</button>' : ''}
+  <h2 class="sec">Mon profil</h2>${barres(p)}<p class="ex" style="margin-top:8px">Estimation calculée à partir de vos vins de référence, puis des vins que vous notez.</p>
   <h2 class="sec">Cépages préférés</h2>${lst(acc(v => (v.cepages || []).map(([k, w]) => [k, w])))}
   <h2 class="sec">Appellations préférées</h2>${lst(acc(v => v.app === 'Appellation non précisée' ? [] : [[v.app, 1]]))}
   <h2 class="sec">Mes dégustations</h2>${E.notes.map(n => `<div class="deg"><div class="h"><h3>${esc(vins[n.vin].nom)} ${vins[n.vin].mil}</h3><span class="app">${court(n.date)}</span></div>${etoiles(n.note)}${n.texte ? `<p>${esc(n.texte)}</p>` : ''}</div>`).join('') || '<p class="ecart" style="padding:6px 0">Aucune dégustation notée.</p>'}`;
@@ -159,6 +160,22 @@ const ligneListe = () => { const s = D.toutes.filter(o => E.liste.includes(o.vin
   const n = s.reduce((a, o) => a + o.lot, 0); ouvre(`<h2 class="tp">Ma liste d’achats</h2>${s.map(o => `<div class="lig">${img(o.vin)}<span><h3>${esc(V()[o.vin].nom)}</h3><p class="app">Lot de ${o.lot}, ${eur(o.prix)}</p></span><button class="lien" data-a="oter" data-v="${o.vin}" data-l="1">Supprimer</button></div>`).join('')}
   <p class="prix" style="display:flex;justify-content:space-between;align-items:baseline;margin:20px 0"><span style="font-size:15px">${pl(n, 'bouteille')}</span><b style="font-size:22px">${eur(s.reduce((a, o) => a + o.prix, 0))}</b></p>
   <button class="btn large" data-a="confirmer">J’ai acheté, mettre en cave</button><p class="nl" style="text-align:center">La commande se passe sur Veepee. Ici, vous confirmez seulement l’achat.</p>`); };
+// Vins de référence : choisis dans mes vins ou saisis, avec le goût décrit par Fabien s'il n'est pas connu.
+let place = null, saisie = null; // place : référence à remplacer, null pour un ajout
+const memeVin = (a, b) => cle(a) === cle(b);
+const refDe = (id, v) => ({ vin: id, nom: v.nom, mil: v.mil, app: v.app, cepages: (v.cepages || []).map(c => c[0]).join(', '), texte: v.aromes?.length ? `Arômes de ${v.aromes.join(', ')}.` : '', gout: v.gout });
+const candidats = () => { const l = Object.entries(demo ? V() : E.vins).filter(([, v]) => v.couleur === 'Rouge').map(([id, v]) => refDe(id, v)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  return [...l, ...R.references.filter(r => !l.some(x => memeVin(x, r)))].filter(x => !D.references.some(r => memeVin(r, x))); };
+let choixRef = [];
+const poseRef = r => { const l = JSON.parse(JSON.stringify(D.references)); if (place == null) l.push(r); else l[place] = r; E.references = l; dlg.close(); if (rendre()) dit('Vin de référence enregistré'); };
+const listeRef = () => { choixRef = candidats(); ouvre(`<h2 class="tp">${place == null ? 'Ajouter une référence' : 'Remplacer ce vin'}</h2><p class="sous">Choisissez un vin rouge que vous aimez.</p>${choixRef.map((r, i) => `<button class="lig" data-a="prendreref" data-v="${i}">${img(r.vin || 'vierge')}<span><h3>${esc(r.nom)}</h3><p class="app">${esc(r.app)}, ${r.mil}</p></span><span class="lien">Choisir</span></button>`).join('')}<button class="btn large" data-a="saisirref">Saisir un autre vin</button>`); };
+const formRef = r => { saisie = r; ouvre(`<h2 class="tp">${r ? 'Décrire ce vin' : 'Saisir un vin'}</h2>${r ? `<p class="sous">${esc(r.nom)} ${r.mil}. Son goût n’est pas encore renseigné.</p>` : ''}
+  <form id="fref">${r ? '' : `<label for="rnom">Nom du vin<input id="rnom" required maxlength="120" autocomplete="off" placeholder="Château, domaine ou cuvée"></label><div class="duo"><label for="rmil">Millésime<input id="rmil" inputmode="numeric" pattern="(19|20)[0-9]{2}" title="Quatre chiffres, par exemple 2020" required placeholder="2020"></label><label for="rapp">Appellation<input id="rapp" maxlength="120" autocomplete="off" placeholder="Facultatif"></label></div>`}
+  <h3 class="b2">Son goût, selon vous</h3>${[['tanins', 'Souples', 'Puissants'], ['rondeur', 'Vif', 'Rond'], ['structure', 'Léger', 'Corsé'], ['fruit', 'Discret', 'Très fruité'], ['boise', 'Sans bois', 'Très boisé']].map(([k, a, b]) => `<label class="curs" for="r-${k}"><span>${L.AXES.find(x => x[0] === k)[1]}</span><input type="range" id="r-${k}" min="0" max="100" step="5" value="50"><small><span>${a}</span><span>${b}</span></small></label>`).join('')}
+  <button class="btn large" style="margin-top:20px">Enregistrer ce vin</button></form>`); };
+const ficheRef = i => { const r = D.references[i]; if (!r) return; place = i; ouvre(`<div class="fhaut">${img(r.vin || 'vierge')}<div><h2>${esc(r.nom)}</h2><p class="app">${esc(r.app)}<br>${r.mil}</p></div></div>
+  ${r.cepages ? `<h3 class="b2">Cépages</h3><p>${esc(r.cepages)}</p>` : ''}<h3 class="b2">En bouche</h3>${barres(r.gout)}<p class="ex" style="margin-bottom:8px">Goût estimé.</p>${r.texte ? `<p class="sous">${esc(r.texte)}</p>` : ''}
+  <div style="display:grid;gap:10px"><button class="btn large" data-a="choisirref" data-v="${i}">Remplacer par un autre vin</button>${D.references.length > 1 ? `<button class="btn creux large" data-a="oterref" data-v="${i}">Retirer de mes références</button>` : '<p class="ex" style="text-align:center">Gardez au moins un vin de référence.</p>'}</div>`); };
 const crit = () => { const c = E.criteres; ouvre(`<h2 class="tp">Critères de sélection</h2>
   <h3 class="b2">Prix maximum par bouteille</h3><div class="qte"><button data-a="cp" data-v="-1" aria-label="Baisser">−</button><output>${c.prixMax} €</output><button data-a="cp" data-v="1" aria-label="Augmenter">+</button></div>
   <h3 class="b2">Taille des lots</h3><div class="puces" style="margin-top:0">${[3, 6].map(n => `<button class="puce" data-a="cl" data-v="${n}" aria-pressed="${c.lots.includes(n)}">${n} bouteilles</button>`).join('')}</div>
@@ -190,6 +207,9 @@ const A = {
   enregistrer: () => { if (!note) return dit2('Choisissez une note de 1 à 5 étoiles.'); let id = enCours || $('#nv')?.value;
     if (!id) { const nom = $('#nnom').value.trim(), mil = $('#nmil').value.trim(); if (!nom || !/^(19|20)\d\d$/.test(mil)) return dit2('Indiquez le nom du vin et son millésime.'); id = trouve({ nom, mil: +mil, app: $('#napp').value.trim(), couleur: 'Rouge' }); }
     E.notes.unshift({ vin: id, note, texte: $('#avis').value.trim(), date: jour() }); dlg.close(); if (rendre()) dit('Note enregistrée'); },
+  ref: v => ficheRef(+v), choisirref: v => { place = v === '' ? null : +v; listeRef(); }, saisirref: () => formRef(null),
+  prendreref: v => { const r = choixRef[+v]; if (r.gout) poseRef(r); else formRef(r); },
+  oterref: v => { E.references = D.references.filter((_, i) => i !== +v); dlg.close(); if (rendre()) dit('Vin retiré de vos références'); },
   modifier: v => formulaire(null, v),
   erreur: v => { const i = E.attente.indexOf(v), j = E.cave.lastIndexOf(v); if (i >= 0) E.attente.splice(i, 1); else if (j >= 0) E.cave[j] = null; else return; E.histo.unshift({ t: 'correction', vin: v, n: 1, date: jour() }); dlg.close(); if (rendre()) dit('1 bouteille enlevée'); },
   demo: v => { demo = !!v; E = demo ? JSON.parse(JSON.stringify({ ...S.vide(R.criteres), ...X0.etat })) : lit(); filtre = null; tri = 'note'; rendre(); document.querySelectorAll('.vue').forEach(x => { x.scrollTop = 0; }); },
@@ -221,7 +241,11 @@ document.addEventListener('change', async e => { if (e.target.id === 'choixvente
   try { const { date, etat } = S.depuisFichier(await f.text(), R.criteres); attenteRestau = etat;
     ouvre(`<h2 class="tp">Restaurer cette copie ?</h2><p class="sous">${date ? `Copie du ${court(date)} : ` : ''}${pl(S.bouteilles(etat), 'bouteille')} et ${pl(etat.notes.length, 'dégustation')}.</p><p style="margin-top:12px">Elle remplacera la cave actuelle, qui contient ${pl(S.bouteilles(E), 'bouteille')} et ${pl(E.notes.length, 'dégustation')}.</p><div style="display:grid;gap:10px;margin-top:22px"><button class="btn large" data-a="restaurer">Remplacer par la copie</button><button class="btn creux large" data-a="fermer">Garder ma cave actuelle</button></div>`); }
   catch (x) { ouvre(`<h2 class="tp">Copie non restaurée</h2><p class="sous">${esc(x.message)}</p><button class="btn large" style="margin-top:20px" data-a="fermer">Fermer</button>`); } });
-document.addEventListener('submit', e => { e.preventDefault(); const g = i => $('#' + i).value.trim(), deb = +g('fdeb') || null, fin = +g('ffin') || null;
+document.addEventListener('submit', e => { e.preventDefault();
+  if (e.target.id === 'fref') { const x = i => $('#' + i).value.trim(), r = saisie || { nom: x('rnom'), mil: +x('rmil'), app: x('rapp') || 'Appellation non précisée', cepages: '', texte: '' };
+    if (!saisie && D.references.some((y, i) => i !== place && memeVin(y, r))) { $('#rnom').setCustomValidity('Ce vin est déjà dans vos références.'); $('#rnom').reportValidity(); $('#rnom').oninput = q => q.target.setCustomValidity(''); return; }
+    return poseRef({ ...r, gout: Object.fromEntries(L.AXES.map(([k]) => [k, +$('#r-' + k).value])) }); }
+  const g = i => $('#' + i).value.trim(), deb = +g('fdeb') || null, fin = +g('ffin') || null;
   if (!!deb !== !!fin || deb > fin) { $('#ferr').textContent = 'Indiquez les deux années de dégustation, la première avant la seconde.'; return; }
   const pr = parseFloat(g('fprix').replace(',', '.')), d = { nom: g('fnom'), mil: +g('fmil'), app: g('fapp'), region: g('freg'), couleur: g('fcoul'), garde: deb ? [deb, null, fin] : null };
   if (edite) { const v = E.vins[edite]; Object.assign(v, { nom: d.nom, mil: d.mil, app: d.app || 'Appellation non précisée', region: d.region || 'Non précisée', couleur: d.couleur }); if (d.garde) v.garde = [deb, v.garde?.[1] >= deb && v.garde?.[1] <= fin ? v.garde[1] : null, fin]; else delete v.garde;

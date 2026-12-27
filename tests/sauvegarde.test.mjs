@@ -25,3 +25,10 @@ test('les données abîmées sont écartées sans tout perdre', () => {
   assert.deepEqual(Object.keys(n.vins), ['v1']); assert.equal(n.cave[0], null); assert.equal(n.cave[1], null); assert.equal(n.cave[4], 'v1');
   assert.deepEqual(n.prix, {}); assert.equal(n.notes.length, 1); assert.deepEqual(n.criteres.lots, [3, 6]);
 });
+test('mes vins de référence sont conservés, et les mauvais écartés', () => {
+  const g = { tanins: 50, rondeur: 60, structure: 70, fruit: 80, boise: 10 }, r = { nom: 'Mon vin', mil: 2019, app: 'Pauillac', cepages: 'Merlot', texte: '', gout: g, vin: 'v1' };
+  const e = { ...pleine(), references: [r, { nom: 'Sans goût', mil: 2020 }, 'x'] };
+  assert.deepEqual(net(S.depuisFichier(S.enFichier(e, '2026-12-27'), R.criteres).etat.references), [r]);
+  assert.equal(S.nettoie({ ...pleine(), references: [] }, R.criteres).references, null, 'sans référence valable, on revient à celles de départ');
+  assert.equal(S.nettoie({ ...pleine(), references: Array(9).fill(r) }, R.criteres).references.length, S.MAX_REFERENCES);
+});
