@@ -24,7 +24,14 @@ const nbr = n => n.toLocaleString('fr-FR'), pl = (n, m) => `${nbr(n)} ${m}${n > 
 const jour = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 // « 27 déc. » : une phrase qui finit par cette date n'a pas besoin d'un second point.
 const court = s => { const [a, m, j] = s.split('-').map(Number); return new Date(a, m - 1, j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
-const img = (id, c = 'b') => { const ph = V()[id]?.photo; return ph ? `<img class="${c} photo" src="${esc(ph)}" alt="" width="330" height="1100">` : `<img class="${c}" src="interface/img/${demo && X0.vins[id] ? id : 'vierge'}.webp" alt="" width="330" height="1100">`; };
+// Bouteille dessinée pour un vin sans photo : le verre suit sa couleur, l'étiquette porte son nom, son millésime et son appellation.
+const TYPES = { Rouge: ['rouge', 572, '#4a1020'], Blanc: ['blanc', 627, '#3a3a1c'], Rosé: ['rose', 572, '#6b2a22'], Effervescent: ['effervescent', 645, '#1f3323'] };
+const lignesNom = nom => { for (const max of [13, 16, 20, 26, 40]) { const l = []; for (const m of nom.replace(/(^|\s)(de la|de|du|des|la|le|les|et)\s+/gi, '$1$2\u00a0').split(/[ \t]+/)) if (l.length && (l[l.length - 1] + ' ' + m).length <= max) l[l.length - 1] += ' ' + m; else l.push(m); if (l.length <= 3 || max === 40) return l.slice(0, 4); } };
+const dessin = (v, c = 'b') => { const [type, haut, encre] = TYPES[v.couleur] || TYPES.Rouge, l = lignesNom(String(v.nom || '')), app = /non précisée/i.test(v.app || '') ? '' : String(v.app || '');
+  const t = Math.min(35, 186 / (.52 * Math.max(...l.map(x => x.length), 1)), 104 / l.length), y0 = haut + 156 - (l.length - 1) * t * .52, p = Math.min(17, 182 / (.47 * Math.max(app.length, 1)));
+  return `<svg class="${c} dessin" viewBox="0 0 330 1100" aria-hidden="true"><image href="interface/img/type-${type}.webp" width="330" height="1100"/><g text-anchor="middle" font-family="'Bodoni Moda','Didot',serif" fill="${encre}">${l.map((x, i) => `<text x="165" y="${(y0 + i * t * 1.04 + t * .3).toFixed(1)}" font-size="${t.toFixed(1)}" font-weight="500">${esc(x)}</text>`).join('')}${v.mil ? `<text x="165" y="${haut + 243}" font-size="25" font-weight="500" fill="#8f6c2c">${esc(v.mil)}</text>` : ''}${app ? `<text x="165" y="${haut + 278}" font-size="${p.toFixed(1)}">${esc(app)}</text>` : ''}</g></svg>`; };
+const img = (id, c = 'b') => { const v = V()[id]; return v?.photo ? `<img class="${c} photo" src="${esc(v.photo)}" alt="" width="330" height="1100">` : demo && X0.vins[id] ? `<img class="${c}" src="interface/img/${id}.webp" alt="" width="330" height="1100">` : dessin(v || {}, c); };
+const imgRef = r => V()[r.vin] ? img(r.vin) : dessin({ ...r, couleur: 'Rouge' });
 const profil = () => L.profil(D.references, E.notes.filter(n => V()[n.vin]?.gout), V());
 let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region', sceneCave = null, clayette = -1;
 
@@ -55,7 +62,7 @@ function achats() {
     const vide = lecture !== 'encours' && lecture !== 'echec' && !ventes.length && !illisibles.length;
     const [t, m] = lecture === 'encours' ? ['', ''] : lecture === 'echec' ? ['Analyses indisponibles', 'Vérifiez votre connexion, puis réessayez.'] : illisibles.length && !ventes.length ? ['Analyse illisible', `Le fichier ${illisibles[0]} ne respecte pas le format attendu.`] : ventes.length ? ['Aucune offre lisible', vente().erreurs.slice(0, 5).join('. ')] : ['', ''];
     $('#achats').innerHTML = `<header class="tete"><h1>Achats</h1></header>${choix}${vide ? `<p class="sous">Aucune vente pour le moment.</p><ol class="etapes"><li><h2>Envoyez la vidéo</h2><p>Filmez une vente Veepee et envoyez-la à ChatGPT.</p></li><li><h2>Choisissez vos vins</h2><p>Les offres s’affichent ici, de la mieux notée à la moins bien notée.</p></li><li><h2>Confirmez l’achat</h2><p>Après la commande sur Veepee, les bouteilles entrent dans votre cave.</p></li></ol><button class="btn creux large" data-a="demo" data-v="1">Voir avec des exemples</button>`
-      : t ? `<div class="rien"><img src="interface/img/vierge.webp" alt="" width="330" height="1100"><h2>${t}</h2><p>${esc(m)}</p>${lecture === 'echec' ? '<button class="btn" data-a="relire">Réessayer</button>' : ''}<button class="btn creux" data-a="demo" data-v="1">Voir avec des exemples</button></div>` : '<p class="sous" role="status">Lecture des analyses</p>'}`; return; }
+      : t ? `<div class="rien">${dessin({ nom: 'Ma Cave' })}<h2>${t}</h2><p>${esc(m)}</p>${lecture === 'echec' ? '<button class="btn" data-a="relire">Réessayer</button>' : ''}<button class="btn creux" data-a="demo" data-v="1">Voir avec des exemples</button></div>` : '<p class="sous" role="status">Lecture des analyses</p>'}`; return; }
   const vins = V(), p = profil(), c = E.criteres;
   const tout = D.offres.map(o => ({ ...o, rejet: L.motifsRejet(o, vins[o.vin], c) }));
   const valides = tout.filter(o => !o.rejet.length), non = tout.filter(o => o.rejet.length), sansGout = tri === 'gout' ? valides.filter(o => !vins[o.vin].gout) : [], ok = valides.filter(o => !sansGout.includes(o));
@@ -72,13 +79,13 @@ function achats() {
   b.classList.toggle('off', !vis); $('#achats').classList.toggle('liste-ouverte', !!sel.length);
   if (sel.length) b.innerHTML = `<b>Voir ma liste</b><span>${pl(sel.length, 'lot')}, ${eur(sel.reduce((s, o) => s + o.prix, 0))}</span>`;
 }
+const phaseDe = id => { const g = V()[id].garde; return g ? L.phase(g, AN) : 'Période à compléter'; };
 function cave() {
   sceneCave?.dispose(); sceneCave = null;
   const vins = V(), tous = [...E.cave, ...E.attente].filter(Boolean), c = L.compte(tous), libre = E.cave.filter(x => !x).length;
-  const ph = id => vins[id].garde ? L.phase(vins[id].garde, AN) : 'Période à compléter';
-  const phases = [...new Set(Object.keys(c).map(ph))]; if (filtre && !phases.includes(filtre)) filtre = null;
+  const phases = [...new Set(Object.keys(c).map(phaseDe))]; if (filtre && !phases.includes(filtre)) filtre = null;
   const cases = E.cave.map((id, i) => { const k = i % 6, r = Math.floor(i / 6), y = 34.9 - ((4 - r) * 12.4 + 5.2 - 30.6) * .997 - 6.2;
-    return `<button class="case ${id ? (filtre && ph(id) !== filtre ? '' : 'ok') : 'vide'} ${neufs.includes(i) ? 'neuf' : ''}" style="left:${(3.2 + k * 9.6) / .64}%;top:${y / .698}%" data-a="${id ? 'vin' : 'placer'}" data-v="${id || i}" aria-label="${id ? esc(vins[id].nom) + ' ' + vins[id].mil : 'Emplacement libre, clayette ' + (r + 1)}">${id ? `<img src="interface/img/col-${demo && X0.vins[id] ? id : 'vierge'}.webp" alt="">` : ''}</button>`; }).join('');
+    return `<button class="case ${id ? (filtre && phaseDe(id) !== filtre ? '' : 'ok') : 'vide'} ${neufs.includes(i) ? 'neuf' : ''}" style="left:${(3.2 + k * 9.6) / .64}%;top:${y / .698}%" data-a="${id ? 'vin' : 'placer'}" data-v="${id || i}" aria-label="${id ? esc(vins[id].nom) + ' ' + vins[id].mil : 'Emplacement libre, clayette ' + (r + 1)}">${id ? `<img src="interface/img/col-${demo && X0.vins[id] ? id : 'vierge'}.webp" alt="">` : ''}</button>`; }).join('');
   $('#cave').innerHTML = `${exemple()}<header class="tete"><h1>Cave</h1><button class="btn" data-a="nouveau">Ajouter</button></header>
   <p class="sous">La Sommelière · LS117BLACK</p>
   <p class="cave3d-inventaire">${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}</p>
@@ -86,20 +93,19 @@ function cave() {
   <div class="cave3d" id="cave3d"><div class="cave3d-scene"><img class="cave3d-base" src="interface/img/cave3d/cabinet.webp" alt=""><canvas role="img" aria-label="Cave La Sommelière LS117BLACK, cinq clayettes interactives"></canvas><div class="cave3d-hits" role="group" aria-label="Clayettes"></div></div>
   <div class="meuble ${filtre ? 'filtre' : ''}"><img src="interface/img/cave.webp" alt="Intérieur d’une cave à vin en bois, cinq clayettes">${cases}</div><div class="cave3d-detail" hidden aria-live="polite"></div></div>
   ${E.attente.length ? `<p class="sous" style="margin-top:20px">À ranger : ${Object.entries(L.compte(E.attente)).map(([id, n]) => `${n} ${esc(vins[id].nom)}`).join(', ')}. Touchez un emplacement libre pour les placer.</p>` : ''}
-  <h2 class="sec">Mes vins</h2>${Object.entries(c).filter(([id]) => !filtre || ph(id) === filtre).map(([id, n]) => `<button class="lig" data-a="vin" data-v="${id}">${img(id)}<span><h3>${esc(vins[id].nom)}</h3><p class="app">${esc(vins[id].app)}, ${vins[id].mil}<br>${ph(id)}</p></span><span class="q" aria-label="${pl(n, 'bouteille')}">${n}</span></button>`).join('') || '<p class="ecart" style="padding-top:6px">Votre cave est vide. Touchez un emplacement ou « Ajouter » pour ranger votre première bouteille.</p>'}`;
+  <h2 class="sec">Mes vins</h2>${Object.entries(c).filter(([id]) => !filtre || phaseDe(id) === filtre).map(([id, n]) => `<button class="lig" data-a="vin" data-v="${id}">${img(id)}<span><h3>${esc(vins[id].nom)}</h3><p class="app">${esc(vins[id].app)}, ${vins[id].mil}<br>${phaseDe(id)}</p></span><span class="q" aria-label="${pl(n, 'bouteille')}">${n}</span></button>`).join('') || '<p class="ecart" style="padding-top:6px">Votre cave est vide. Touchez un emplacement ou « Ajouter » pour ranger votre première bouteille.</p>'}`;
   const host = $('#cave3d'), detail = host.querySelector('.cave3d-detail');
   const afficheClayette = r => {
     clayette = r; detail.hidden = r < 0; if (r < 0) { detail.innerHTML = ''; return; }
     const places=E.cave.slice(r*6,r*6+6);
     detail.innerHTML=`<div class="cave3d-detail-tete"><div><h2>Clayette ${r+1}</h2><p class="sous">${pl(places.filter(Boolean).length,'bouteille')} · ${pl(places.filter(x=>!x).length,'place')} libre${places.filter(x=>!x).length>1?'s':''}</p></div><button class="lien" type="button" data-a="clayette-fermer">Fermer</button></div><div class="cave3d-bouteilles">${places.map((id,k)=>{
       if(!id)return `<button class="cave3d-place-libre" data-a="placer" data-v="${r*6+k}" aria-label="Emplacement libre ${k+1}"><span class="cave3d-plus">+</span><span>Place ${k+1}</span></button>`;
-      const vin=vins[id], type=({Rouge:'rouge',Blanc:'blanc',Rosé:'rose',Effervescent:'effervescent'}[vin.couleur]||'rouge');
-      const photo=vin.photo?img(id,'cave3d-vin-image'):`<img class="cave3d-vin-image" src="interface/img/cave3d/debout-${type}.webp" alt="" width="220" height="500">`;
+      const vin=vins[id], photo=img(id,'cave3d-vin-image');
       return `<button class="cave3d-vin" data-a="vin" data-v="${id}" aria-label="${esc(vin.nom)} ${vin.mil}">${photo}<b>${esc(vin.nom)}</b><span>${vin.mil}</span></button>`;
     }).join('')}</div>`;
   };
   if(window.CAVE3D&&window.CAVEMODELE){
-    const slots=E.cave.map(id=>id?{...vins[id],actif:!filtre||ph(id)===filtre}:null);
+    const slots=E.cave.map(id=>id?{...vins[id],actif:!filtre||phaseDe(id)===filtre}:null);
     sceneCave=window.CAVE3D.mount(host,slots,{initial:clayette,onShelf:afficheClayette,onSlot:i=>{const id=E.cave[i];if(id)fiche(id);else formulaire(i);}});
     sceneCave?.visible(vue==='cave');
   } else host.querySelector('.cave3d-scene').hidden=true;
@@ -110,26 +116,37 @@ function gouts() {
   const lst = a => a.map(([k, n]) => `<div class="pref"><span>${esc(k)}</span><span>${dec(n)} sur 5</span><span class="rail"><i style="width:${n * 20}%"></i></span></div>`).join('') || '<p class="ecart" style="padding:6px 0">À découvrir avec vos premières notes.</p>';
   $('#gouts').innerHTML = `${exemple()}<header class="tete"><h1>Goûts</h1><button class="btn" data-a="noter">Noter un vin</button></header>
   <p class="sous">Mes vins de référence. Ils décident du classement « Proches de mes goûts » dans Achats.</p>
-  <div class="ref">${D.references.map((r, i) => `<article>${img(r.vin || 'vierge')}<h3>${esc(r.nom)}</h3><p>${esc(r.app)}, ${r.mil}</p><button class="lien" data-a="ref" data-v="${i}" aria-label="Changer ${esc(r.nom)}">Changer</button></article>`).join('')}</div>
+  <div class="ref">${D.references.map((r, i) => `<article>${imgRef(r)}<h3>${esc(r.nom)}</h3><p>${esc(r.app)}, ${r.mil}</p><button class="lien" data-a="ref" data-v="${i}" aria-label="Changer ${esc(r.nom)}">Changer</button></article>`).join('')}</div>
   ${D.references.length < S.MAX_REFERENCES ? '<button class="btn creux large" style="margin-top:16px" data-a="choisirref" data-v="">Ajouter un vin de référence</button>' : ''}
   <h2 class="sec">Mon profil</h2>${barres(p)}<p class="ex" style="margin-top:8px">Estimation calculée à partir de vos vins de référence, puis des vins que vous notez.</p>
   <h2 class="sec">Cépages préférés</h2>${lst(acc(v => (v.cepages || []).map(([k, w]) => [k, w])))}
   <h2 class="sec">Appellations préférées</h2>${lst(acc(v => v.app === 'Appellation non précisée' ? [] : [[v.app, 1]]))}
   <h2 class="sec">Mes dégustations</h2>${E.notes.map(n => `<div class="deg"><div class="h"><h3>${esc(vins[n.vin].nom)} ${vins[n.vin].mil}</h3><span class="app">${court(n.date)}</span></div>${etoiles(n.note)}${n.texte ? `<p>${esc(n.texte)}</p>` : ''}</div>`).join('') || '<p class="ecart" style="padding:6px 0">Aucune dégustation notée.</p>'}`;
 }
+const VERBE = { achat: 'Achat', degustation: 'Dégustation', ajout: 'Ajout', correction: 'Correction' };
+const lignesHisto = l => { const vins = V(); return l.map(x => `<div class="his"><time>${court(x.date)}</time><span><b>${esc(vins[x.vin].nom)} ${vins[x.vin].mil}</b><br>${VERBE[x.t]}</span><span>${x.t === 'degustation' || x.t === 'correction' ? '−' : '+'}${x.n}</span></div>`).join(''); };
+const FLECHE = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5"/></svg>';
+const reglage = (balise, nom, detail) => `<${balise} class="reg"><span>${nom}${detail ? `<small>${detail}</small>` : ''}</span>${FLECHE}</${balise.split(' ')[0]}>`;
 function stats() {
   const vins = V(), t = [...E.cave, ...E.attente].filter(Boolean), pr = t.filter(id => E.prix[id] != null), val = pr.reduce((s, id) => s + E.prix[id], 0), nt = t.filter(id => vins[id].note);
-  const grp = L.compte(t.map(id => String(vins[id][rep] || 'Non précisé'))), l = Object.entries(grp).sort((a, b) => rep === 'mil' ? a[0] - b[0] : b[1] - a[1]), mx = Math.max(1, ...l.map(x => x[1]));
-  const verbe = { achat: 'Achat', degustation: 'Dégustation', ajout: 'Ajout', correction: 'Correction' };
-  $('#stats').innerHTML = `${exemple()}<header class="tete"><h1>Statistiques</h1></header>
-  <div class="gros"><div class="did">${t.length}</div><span>bouteille${t.length > 1 ? 's' : ''} en cave</span><div class="tri"><div><b>${eur(val)}</b><span>valeur d’achat</span></div><div><b>${pr.length ? eur(val / pr.length) : '–'}</b><span>par bouteille</span></div><div><b>${nt.length ? dec(nt.reduce((s, id) => s + vins[id].note, 0) / nt.length) : '–'}</b><span>note Vivino</span></div></div></div>
-  ${pr.length < t.length ? `<p class="ex" style="margin-top:10px">Valeur et prix moyen sur ${pl(pr.length, 'bouteille')} : ${t.length - pr.length} sans prix.</p>` : ''}${nt.length && nt.length < t.length ? `<p class="ex" style="margin-top:10px">Moyenne Vivino sur ${pl(nt.length, 'bouteille')} : ${t.length - nt.length} n’${t.length - nt.length > 1 ? 'ont' : 'a'} pas de note pour leur millésime.</p>` : ''}
-  ${t.length ? `<h2 class="sec">Répartition</h2><div class="puces">${[['region', 'Région'], ['app', 'Appellation'], ['mil', 'Millésime']].map(([k, n]) => `<button class="puce" data-a="rep" data-v="${k}" aria-pressed="${rep === k}">${n}</button>`).join('')}</div>
-  <div style="margin-top:10px">${l.map(([k, n]) => `<div class="pref"><span>${esc(k)}</span><span>${pl(n, 'bouteille')}</span><span class="rail" style="height:8px;background:var(--beige)"><i style="width:${n / mx * 100}%"></i></span></div>`).join('')}</div>` : '<p class="ecart">Les statistiques se rempliront avec vos premières bouteilles.</p>'}
-  ${E.histo.length ? '<h2 class="sec">Historique</h2>' : ''}${E.histo.map(x => `<div class="his"><time>${court(x.date)}</time><span><b>${verbe[x.t]}</b><br>${esc(vins[x.vin].nom)} ${vins[x.vin].mil}</span><span>${x.t === 'degustation' || x.t === 'correction' ? '−' : '+'}${x.n}</span></div>`).join('')}
-  ${demo ? '' : `<h2 class="sec">Sauvegarde</h2><p>${E.exporte ? `Dernière copie enregistrée le ${court(E.exporte)}` : 'Aucune copie enregistrée pour le moment.'} Vos données sont uniquement sur ce téléphone : gardez une copie dans Fichiers ou iCloud Drive.</p>
-  <div style="display:grid;gap:10px;margin-top:16px"><button class="btn large" data-a="exporter">Enregistrer une copie</button><label class="btn creux large" for="restau" style="margin:0;color:var(--vin)">Restaurer une copie</label><input type="file" id="restau" accept=".json,application/json" class="cache"></div>`}
-  <div class="pied"><button class="lien" data-a="revoir">Revoir l’ouverture</button><button class="lien" data-a="demo" data-v="${demo ? '' : '1'}">${demo ? 'Revenir à ma cave' : 'Voir avec des exemples'}</button></div>`;
+  const ligne = (nom, n, total, x) => `<div class="pref"><span>${nom}</span><span>${x || n}</span><span class="rail"><i style="width:${n / total * 100}%"></i></span></div>`;
+  // Une moyenne partielle dit toujours sur combien de bouteilles elle porte.
+  const sur = l => l.length && l.length < t.length ? `<small>Sur ${pl(l.length, 'bouteille')}, ${t.length - l.length} non renseignée${t.length - l.length > 1 ? 's' : ''}</small>` : '';
+  const chiffre = (nom, l, x) => `<div class="chiffre"><span>${nom}${sur(l)}</span>${l.length ? `<b>${x()}</b>` : '<em>À compléter</em>'}</div>`;
+  let h = `${exemple()}<header class="tete"><h1>Statistiques</h1></header>`;
+  if (t.length) {
+    const ph = L.compte(t.map(phaseDe)), grp = Object.entries(L.compte(t.map(id => String(vins[id][rep] || 'Non précisé')))).sort((a, b) => rep === 'mil' ? a[0] - b[0] : b[1] - a[1]), mx = Math.max(...grp.map(x => x[1]));
+    h += `<div class="total"><div><div class="did">${t.length}</div><p>bouteille${t.length > 1 ? 's' : ''}<br>en cave</p></div><div class="flacons">${[...new Set(t)].slice(0, 3).map(id => img(id)).join('')}</div></div>
+    ${chiffre('Valeur d’achat', pr, () => eur(val))}${chiffre('Prix moyen d’une bouteille', pr, () => eur(val / pr.length))}${chiffre('Note Vivino moyenne', nt, () => dec(nt.reduce((s, id) => s + vins[id].note, 0) / nt.length))}
+    <h2 class="sec">Quand les boire</h2>${['À son apogée', 'Prêt à boire', 'À attendre', 'Passé', 'Période à compléter'].filter(k => ph[k]).map(k => `<button class="versfiltre" data-a="versphase" data-v="${k}" aria-label="${k}, ${pl(ph[k], 'bouteille')}, voir dans la cave">${ligne(k, ph[k], t.length, ph[k] + FLECHE)}</button>`).join('')}
+    <h2 class="sec">Répartition</h2><div class="onglets2 trois">${[['region', 'Région'], ['app', 'Appellation'], ['mil', 'Millésime']].map(([k, n]) => `<button data-a="rep" data-v="${k}" aria-pressed="${rep === k}">${n}</button>`).join('')}</div>
+    <div style="margin-top:8px">${grp.map(([k, n]) => ligne(esc(k), n, mx)).join('')}</div>`;
+  } else h += `<div class="depart"><div class="flacons">${['Blanc', 'Rouge', 'Rosé'].map(couleur => dessin({ nom: 'Ma Cave', couleur })).join('')}</div><h2>${E.histo.length ? 'Votre cave est vide' : 'Votre cave commence ici'}</h2><p>Ajoutez une bouteille pour suivre sa valeur, sa note et le bon moment pour la boire.</p><button class="btn" data-a="nouveau">Ajouter une bouteille</button></div>`;
+  if (E.histo.length) h += `<h2 class="sec">Derniers mouvements</h2>${lignesHisto(E.histo.slice(0, 3))}${E.histo.length > 3 ? '<button class="lien" data-a="histo">Voir tout l’historique</button>' : ''}`;
+  h += `<h2 class="sec">${demo ? 'Application' : 'Sauvegarde et application'}</h2>${demo ? '' : reglage('button data-a="exporter"', 'Enregistrer une copie', E.exporte ? `Dernière copie : ${court(E.exporte)}` : 'Vos données sont seulement sur ce téléphone')
+    + reglage('label for="restau"', 'Restaurer une copie', 'Depuis Fichiers ou iCloud Drive') + '<input type="file" id="restau" accept=".json,application/json" class="cache" aria-label="Restaurer une copie">'}`
+    + reglage(`button data-a="demo" data-v="${demo ? '' : '1'}"`, demo ? 'Revenir à ma cave' : 'Voir avec des exemples') + reglage('button data-a="revoir"', 'Revoir l’ouverture');
+  $('#stats').innerHTML = h;
 }
 const rendre = () => { achats(); cave(); gouts(); stats(); return garde(); };
 const va = n => { vue = n; sceneCave?.visible(n === 'cave'); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
@@ -143,8 +160,9 @@ let tDit; const dit = m => { const d = $('#dit'); d.textContent = m; d.classList
 const X = '<button class="ferme" data-a="fermer" aria-label="Fermer"><svg viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15"/></svg></button>';
 // Popup non modal : son voile est dans l'application, seul moyen de couvrir aussi la zone de l'heure sur iPhone.
 const FOND = ['main', '#barre', 'nav'];
-const montre = () => { if (!dlg.open) dlg.show(); FOND.forEach(q => { $(q).inert = true; }); dlg.focus({ preventScroll: true }); dlg.scrollTop = 0; };
-dlg.addEventListener('close', () => { if (!dlg.open) FOND.forEach(q => { $(q).inert = false; }); });
+let retour = null; // élément à reprendre au clavier après la fermeture
+const montre = () => { if (!dlg.open) { retour = document.activeElement; dlg.show(); } FOND.forEach(q => { $(q).inert = true; }); dlg.focus({ preventScroll: true }); dlg.scrollTop = 0; };
+dlg.addEventListener('close', () => { if (dlg.open) return; FOND.forEach(q => { $(q).inert = false; }); if (retour?.isConnected) retour.focus({ preventScroll: true }); });
 const ouvre = h => { dlg.classList.remove('fixe'); dlg.innerHTML = X + `<div class="int">${h}</div>`;
   // Popups de même hauteur : les actions se placent en bas.
   const bas = [...dlg.lastChild.children].find(e => e.matches('.btn.large') || e.querySelector(':scope > .btn.large') && e.tagName === 'DIV');
@@ -207,12 +225,12 @@ const candidats = () => { const l = Object.entries(demo ? V() : E.vins).filter((
   return [...l, ...R.references.filter(r => !l.some(x => memeVin(x, r)))].filter(x => !D.references.some(r => memeVin(r, x))); };
 let choixRef = [];
 const poseRef = r => { const l = JSON.parse(JSON.stringify(D.references)); if (place == null) l.push(r); else l[place] = r; E.references = l; dlg.close(); if (rendre()) dit('Vin de référence enregistré'); };
-const listeRef = () => { choixRef = candidats(); ouvre(`<h2 class="tp">${place == null ? 'Ajouter une référence' : 'Remplacer ce vin'}</h2><p class="sous">Choisissez un vin rouge que vous aimez.</p>${choixRef.map((r, i) => `<button class="lig" data-a="prendreref" data-v="${i}">${img(r.vin || 'vierge')}<span><h3>${esc(r.nom)}</h3><p class="app">${esc(r.app)}, ${r.mil}</p></span><span class="lien">Choisir</span></button>`).join('')}<button class="btn large" data-a="saisirref">Saisir un autre vin</button>`); };
+const listeRef = () => { choixRef = candidats(); ouvre(`<h2 class="tp">${place == null ? 'Ajouter une référence' : 'Remplacer ce vin'}</h2><p class="sous">Choisissez un vin rouge que vous aimez.</p>${choixRef.map((r, i) => `<button class="lig" data-a="prendreref" data-v="${i}">${imgRef(r)}<span><h3>${esc(r.nom)}</h3><p class="app">${esc(r.app)}, ${r.mil}</p></span><span class="lien">Choisir</span></button>`).join('')}<button class="btn large" data-a="saisirref">Saisir un autre vin</button>`); };
 const formRef = r => { saisie = r; ouvre(`<h2 class="tp">${r ? 'Décrire ce vin' : 'Saisir un vin'}</h2>${r ? `<p class="sous">${esc(r.nom)} ${r.mil}. Son goût n’est pas encore renseigné.</p>` : ''}
   <form id="fref">${r ? '' : `<label for="rnom">Nom du vin<input id="rnom" required maxlength="120" autocomplete="off" placeholder="Château, domaine ou cuvée"></label><div class="duo"><label for="rmil">Millésime<input id="rmil" inputmode="numeric" pattern="(19|20)[0-9]{2}" title="Quatre chiffres, par exemple 2020" required placeholder="2020"></label><label for="rapp">Appellation<input id="rapp" maxlength="120" autocomplete="off" placeholder="Facultatif"></label></div>`}
   <h3 class="b2">Son goût, selon vous</h3>${[['tanins', 'Souples', 'Puissants'], ['rondeur', 'Vif', 'Rond'], ['structure', 'Léger', 'Corsé'], ['fruit', 'Discret', 'Très fruité'], ['boise', 'Sans bois', 'Très boisé']].map(([k, a, b]) => `<label class="curs" for="r-${k}"><span>${L.AXES.find(x => x[0] === k)[1]}</span><input type="range" id="r-${k}" min="0" max="100" step="5" value="50"><small><span>${a}</span><span>${b}</span></small></label>`).join('')}
   <button class="btn large" style="margin-top:20px">Enregistrer ce vin</button></form>`); };
-const ficheRef = i => { const r = D.references[i]; if (!r) return; place = i; ouvre(`<div class="refhaut">${img(r.vin || 'vierge')}<div><h2>${esc(r.nom)}</h2><p class="app">${esc(r.app)}<br>${r.mil}</p></div></div>
+const ficheRef = i => { const r = D.references[i]; if (!r) return; place = i; ouvre(`<div class="refhaut">${imgRef(r)}<div><h2>${esc(r.nom)}</h2><p class="app">${esc(r.app)}<br>${r.mil}</p></div></div>
   ${r.cepages ? `<h3 class="b2">Cépages</h3><p>${esc(r.cepages)}</p>` : ''}<h3 class="b2">En bouche</h3>${barres(r.gout)}<p class="ex" style="margin-bottom:8px">Goût estimé.</p>${r.texte ? `<p class="sous">${esc(r.texte)}</p>` : ''}
   <div style="display:grid;gap:10px"><button class="btn large" data-a="choisirref" data-v="${i}">Remplacer par un autre vin</button>${D.references.length > 1 ? `<button class="btn creux large" data-a="oterref" data-v="${i}">Retirer de mes références</button>` : '<p class="ex" style="text-align:center">Gardez au moins un vin de référence.</p>'}</div>`); };
 const crit = () => { const c = E.criteres; ouvre(`<h2 class="tp">Critères de sélection</h2>
@@ -232,7 +250,8 @@ const A = {
   capture: v => { const o = D.toutes.find(x => x.vin === v), w = V()[v]; ouvre(`<h2 class="tp">Capture de l’offre</h2><p class="sous">${esc(w.nom)} ${w.mil}, lot de ${o.lot} à ${eur(o.prix)}</p>
     ${demo ? `<div class="capt">${img(v)}<div><b>${esc(w.nom)} ${w.mil}</b><p class="app">${esc(w.app)}<br>Lot de ${o.lot}</p><p style="margin-top:8px"><b>${eur(o.prix)}</b></p></div></div><p class="ex" style="margin-top:10px">Image d’exemple, ce n’est pas une capture Veepee.</p>` : o.capture ? `<img class="vraie" src="${esc(o.capture)}" alt="Capture Veepee de l’offre ${esc(w.nom)}">` : '<p class="ecart">Cette analyse ne contient pas de capture pour cette offre.</p>'}<button class="btn creux large" style="margin-top:20px" data-a="vin" data-v="${v}">Revenir à la fiche</button>`); },
   vente: v => { choisie = v; achats(); $('#achats').scrollTop = 0; }, relire: () => relis(),
-  filtre: v => { filtre = v || null; cave(); }, rep: v => { rep = v; stats(); }, nouveau: () => formulaire(null), placer: v => formulaire(+v),
+  filtre: v => { filtre = v || null; cave(); }, rep: v => { rep = v; stats(); },
+  versphase: v => { filtre = v; cave(); va('cave'); $('#cave').scrollTop = 0; }, histo: () => ouvre(`<h2 class="tp">Historique</h2>${lignesHisto(E.histo)}`), nouveau: () => formulaire(null), placer: v => formulaire(+v),
   ranger: v => { E.attente.splice(E.attente.indexOf(v), 1); E.cave[enCours] = v; neufs = [enCours]; dlg.close(); rendre(); },
   remettre: v => { poser(v, 1); E.histo.unshift({ t: 'ajout', vin: v, n: 1, date: jour() }); rendre(); dlg.close(); dit('1 bouteille ajoutée'); },
   boire: v => { const i = E.attente.indexOf(v), j = E.cave.lastIndexOf(v); if (i >= 0) E.attente.splice(i, 1); else if (j >= 0) E.cave[j] = null;
