@@ -68,9 +68,9 @@ window.CAVE3D = (() => {
     return { v, idx, tour, boite, disque, fin: () => idx.length };
   }
   const CORPS = {
-    bordeaux: { capsule: [[0, 22.5], [1.5, 25], [4, 26.5], [12, 26.5], [12.4, 25], [72, 24.5], [73, 22]], verre: [[72, 21.5], [104, 22], [120, 24.5], [134, 30], [148, 38], [162, 44], [178, 47], [194, 48], [392, 48], [402, 46.5], [408, 42], [411, 34], [411, 0]] },
-    bourgogne: { capsule: [[0, 22.5], [1.5, 25], [4, 26.5], [12, 26.5], [12.4, 25], [66, 24.5], [67, 22]], verre: [[66, 21.5], [84, 23], [110, 27], [140, 34], [170, 40.5], [196, 45], [220, 47.5], [240, 48], [392, 48], [402, 46.5], [408, 42], [411, 34], [411, 0]] },
-    champagne: { capsule: [[0, 21], [2, 25], [7, 27.5], [15, 28.5], [22, 26.5], [27, 24.5], [33, 26.5], [38, 29], [44, 28.5], [48, 25.5], [80, 27.5], [110, 33], [138, 40], [139, 38]], verre: [[136, 38.5], [155, 43], [176, 46.5], [200, 48], [392, 48], [402, 46.5], [408, 42], [411, 34], [411, 0]] }
+    bordeaux: { capsule: [[0, 22.5], [1.5, 25], [4, 26.5], [12, 26.5], [12.4, 25], [72, 24.5], [73, 22]], verre: [[72, 21.5], [92, 22], [102, 23.5], [112, 27.5], [122, 33.5], [132, 39.5], [143, 44], [156, 47], [170, 48], [392, 48], [402, 46.5], [408, 42], [411, 34], [411, 0]] },
+    bourgogne: { capsule: [[0, 22.5], [1.5, 25], [4, 26.5], [12, 26.5], [12.4, 25], [66, 24.5], [67, 22]], verre: [[66, 21.5], [80, 22.5], [98, 26.5], [118, 33], [138, 39.5], [158, 44.5], [178, 47.3], [196, 48], [392, 48], [402, 46.5], [408, 42], [411, 34], [411, 0]] },
+    champagne: { capsule: [[0, 21], [2, 25], [7, 27.5], [15, 28.5], [22, 26.5], [27, 24.5], [33, 26.5], [38, 29], [44, 28.5], [48, 25.5], [72, 26], [92, 29], [110, 33.5], [111, 32]], verre: [[108, 32.5], [126, 38], [146, 43.5], [166, 47], [184, 48], [392, 48], [402, 46.5], [408, 42], [411, 34], [411, 0]] }
   };
   function volumes(m) {
     const g = maillage(), t = {}, bloc = (nom, f) => { const a = g.fin(); f(); t[nom] = [a, g.fin() - a]; };
@@ -82,9 +82,9 @@ window.CAVE3D = (() => {
       for (const s of [-1, 1]) { const x = s * (L / 2 - 2); g.boite(x - 3, x + 3, 6, 440, -12, 14, METAL); g.boite(x - 4.5, x + 4.5, 4, 26, -16, 26, METAL); }
     });
     for (const [nom, c] of Object.entries(CORPS)) bloc(nom, () => {
-      g.tour(avec(c.verre), VERRE); g.tour(avec(c.capsule), CAPSULE); g.disque(m.capsule, 22.5, 0);
-      const [a, b] = m.etiquette, p = []; for (let i = 0; i <= 6; i++) p.push([a + (b - a) * i / 6, 48.5]);
-      g.tour(avec(p), PAPIER, -1.23, 1.23, 40, true);
+      g.tour(avec(c.verre.map(([s, r]) => [s, r + (m.rayon - 48) * Math.max(0, (r - 34) / 14)])), VERRE); g.tour(avec(c.capsule), CAPSULE); g.disque(m.capsule, 22.5, 0);
+      const [a, b] = m.etiquette, p = []; for (let i = 0; i <= 6; i++) p.push([a + (b - a) * i / 6, m.rayon + .5]);
+      g.tour(avec(p), PAPIER, -1.36, 1.36, 40, true);
     });
     return { sommets: new Float32Array(g.v), indices: new Uint32Array(g.idx), blocs: t };
   }
@@ -104,9 +104,9 @@ window.CAVE3D = (() => {
     c+=vec3(1.,.95,.87)*.72*boite(r,normalize(vec3(.66,-.48,.66)),vec3(0,0,1),vec2(.13,.32),.05);
     c+=vec3(1.,.66,.30)*.55*boite(r,normalize(vec3(0.,.25,1.)),vec3(0,1,0),vec2(.75,.10),.10);return c;}
   float bande(float a,float c,float l,float b){return 1.-smoothstep(l-b,l+b,abs(a-c));}
-  // Reflets du studio sur un corps rond : deux longues bandes, élargies en fenêtres sur l'épaule.
+  // Reflets du studio sur un corps rond : deux longues bandes, à peine élargies sur l'épaule.
   float reflets(vec3 N,float y){float a=atan(N.x,max(N.z,.001)),e=smoothstep(.10,.34,-N.y)*(1.-smoothstep(.50,.72,-N.y)),v=smoothstep(-.2,.2,N.z);
-    return v*(.26*bande(a,-.60,.055,.05)+.15*bande(a,.66,.035,.04)+e*(.62*bande(a,-.62,.17,.05)+.50*bande(a,.62,.14,.05)));}
+    return v*(.26*bande(a,-.60,.055,.05)+.15*bande(a,.66,.035,.04)+e*(.24*bande(a,-.60,.09,.08)+.14*bande(a,.64,.06,.07)));}
   void main(){vec3 N=normalize(Nn),V=normalize(vec3(0.,-cam.x,cam.y)-P);float q=dot(N,V);if(q<0.)N=M<3.5?normalize(N-V*q):-N;float nv=max(dot(N,V),0.);vec3 R=reflect(-V,N),L=normalize(vec3(-.25,-.55,.8));
     float jour=max(dot(N,L),0.),dessous=mix(.42,1.,smoothstep(-.75,.45,N.z));vec3 c;
     if(M<.5){float F=pow(1.-nv,3.),tr=smoothstep(.15,1.,1.-abs(N.x))*smoothstep(-.25,.75,N.z);c=verre*(.35+.65*jour)+lueur*(.34*F+.17*tr*(1.-tr)*2.);c*=mix(.5,1.,smoothstep(0.,.75,nv));

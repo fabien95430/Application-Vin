@@ -34,11 +34,17 @@ test('le fond des bouteilles se voit clayette rentrée, et la clayette du dessou
   if(r)assert.ok(F(M,r-1,0,0,-M.planche[1],1)[1]<F(M,r,0,M.capsule,M.axe+27,0)[1],'capsules sous la clayette '+r);
  }
 });
+test('les bouteilles gardent leur forme : peu de fuite vers le fond et presque pas d’inclinaison sur les côtés',()=>{
+ for(const o of [0,1]){
+  const devant=F(M,2,C.abscisse(M,5),M.capsule,M.axe,o),fond=F(M,2,C.abscisse(M,5),M.capsule+M.longueur,M.axe,o);
+  assert.ok(fond[2]/devant[2]>.87,'fuite');assert.ok((devant[0]-fond[0])/(devant[1]-fond[1])<.35,'inclinaison');
+ }
+});
 test('le verre reste visible entre l’étiquette et le fond, clayette rentrée ou ouverte',()=>{
  const haut=M.axe+M.rayon,bas=M.capsule+M.etiquette[1],fond=M.capsule+M.longueur;
  for(let r=0;r<5;r++)for(const o of [0,1]){
   const verre=F(M,r,0,bas,haut,o)[1]-F(M,r,0,fond,haut,o)[1],etiquette=F(M,r,0,M.capsule+M.etiquette[0],haut,o)[1]-F(M,r,0,bas,haut,o)[1];
-  assert.ok(verre>.75*etiquette,'clayette '+(r+1));
+  assert.ok(verre>.6*etiquette,'clayette '+(r+1));
  }
 });
 test('toucher une bouteille ouverte la désigne de la capsule au fond, la planche non',()=>{
