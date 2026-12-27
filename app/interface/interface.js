@@ -80,6 +80,10 @@ function achats() {
   if (sel.length) b.innerHTML = `<b>Voir ma liste</b><span>${pl(sel.length, 'lot')}, ${eur(sel.reduce((s, o) => s + o.prix, 0))}</span>`;
 }
 const phaseDe = id => { const g = V()[id].garde; return g ? L.phase(g, AN) : 'Période à compléter'; };
+// Étiquette posée sur la bouteille en volume : la zone d'étiquette de la vraie photo, sinon le nom enregistré.
+const etiquette = (id, v) => { const base = { lignes: lignesNom(String(v.nom || '')), mil: v.mil, app: /non précisée/i.test(v.app || '') ? '' : v.app };
+  if (v.photo) return { ...base, src: v.photo, zone: [.17, .51, .66, .30] };
+  return demo && X0.vins[id] ? { ...base, src: `interface/img/${id}.webp`, zone: [.155, ['esquisse', 'epures'].includes(id) ? .573 : .524, .675, .274] } : base; };
 function cave() {
   sceneCave?.dispose(); sceneCave = null;
   const vins = V(), tous = [...E.cave, ...E.attente].filter(Boolean), c = L.compte(tous), libre = E.cave.filter(x => !x).length;
@@ -105,7 +109,7 @@ function cave() {
     }).join('')}</div>`;
   };
   if(window.CAVE3D&&window.CAVEMODELE){
-    const slots=E.cave.map(id=>id?{...vins[id],actif:!filtre||phaseDe(id)===filtre}:null);
+    const slots=E.cave.map(id=>id?{couleur:vins[id].couleur,actif:!filtre||phaseDe(id)===filtre,etiquette:etiquette(id,vins[id])}:null);
     sceneCave=window.CAVE3D.mount(host,slots,{initial:clayette,onShelf:afficheClayette,onSlot:i=>{const id=E.cave[i];if(id)fiche(id);else formulaire(i);}});
     sceneCave?.visible(vue==='cave');
   } else host.querySelector('.cave3d-scene').hidden=true;

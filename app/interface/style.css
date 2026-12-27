@@ -50,11 +50,11 @@ nav svg{width:25px;height:25px;fill:transparent;stroke:currentColor;stroke-width
 @keyframes pose{from{transform:scale(1.25);opacity:0}}
 .case.vide::after{content:'';position:absolute;left:50%;top:58%;width:8px;height:8px;margin:-4px;border-radius:50%;background:rgba(226,190,130,.38)}
 .clavier .case:focus-visible{outline-offset:-4px;border-radius:12px}.meuble.filtre .case:not(.ok) img{opacity:.22}.case img{transition:opacity .25s}
-/* LS117BLACK : image 3D, ombres physiques et profondeur par pixel. */
+/* LS117BLACK : meuble de l'image validée, clayettes et bouteilles en volume par-dessus. */
 .cave3d{margin-top:5px}.cave3d [hidden]{display:none!important}.cave3d-inventaire{color:var(--doux);font-size:13px;margin-top:3px}
-.cave3d-scene{position:relative;margin:0 -16px;background:var(--ivoire);aspect-ratio:850/920;isolation:isolate;overflow:visible}
-.cave3d-scene canvas,.cave3d-base{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;object-fit:contain}.cave3d-base{pointer-events:none}
-.cave3d-hits{position:absolute;inset:0;pointer-events:none}.cave3d-hit{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);width:35%;height:9%;min-height:40px;border-radius:12px;background:transparent;touch-action:manipulation}
+.cave3d-scene{position:relative;margin:0 -16px;background:var(--ivoire);aspect-ratio:1120/1745;isolation:isolate;overflow:visible}
+.cave3d-scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}.cave3d-base{position:absolute;left:8.75%;top:.2292%;width:80.8036%;height:auto;display:block;pointer-events:none}
+.cave3d-hits{position:absolute;inset:0;pointer-events:none}.cave3d-hit{position:absolute;pointer-events:auto;border-radius:12px;background:transparent;touch-action:manipulation}
 .cave3d-hit[aria-pressed=true]{z-index:2}.cave3d-hit:active{background:#ffffff08}
 .cave3d-detail{margin:2px 0 14px}.cave3d-detail-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.cave3d-detail-tete h2{font-size:20px}.cave3d-detail-tete .lien{min-height:44px}
 .cave3d-bouteilles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 10px}.cave3d-vin,.cave3d-place-libre{min-height:179px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 2px 7px;gap:4px}.cave3d-vin-image{height:150px;width:auto;max-width:95%;object-fit:contain;filter:drop-shadow(0 5px 5px #47291b18)}.cave3d-vin b{font:400 14px/1.2 'Bodoni Moda',Georgia,serif;color:var(--encre);overflow-wrap:anywhere}.cave3d-vin span,.cave3d-place-libre span{font-size:12px;color:var(--doux)}.cave3d-place-libre{justify-content:center;min-height:130px;border:1px dashed var(--sable);border-radius:14px}.cave3d-place-libre .cave3d-plus{font-size:27px;color:var(--or)}

@@ -2,51 +2,50 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {charge, net, racine} from './charge.mjs';
+
 const {CAVEMODELE:M,CAVE3D:C}=charge('interface/cave-projection.js','interface/cave3d.js');
-const slots=Array.from({length:30},(_,i)=>({couleur:['Rouge','Blanc','Rosé','Effervescent'][i%4]}));
-test('cinq clayettes et 30 emplacements, sans créer de bouteilles',()=>{
- assert.equal(M.rows.length,5);assert.equal(M.slots.length,6);
- const empty=C.layers(M,Array(30).fill(null),C.target(-1));
- assert.equal(empty.length,6);
- const list=C.layers(M,slots,C.target(-1));
- assert.equal(list.length,36);
- assert.deepEqual(net(list.filter(l=>l.slot>=0).map(l=>l.slot)),Array.from({length:30},(_,i)=>i));
- assert.deepEqual(net(list.filter(l=>l.slot>=0).slice(0,4).map(l=>l.name)),['rouge','blanc','rose','effervescent']);
+const pleine=Array.from({length:30},(_,i)=>({couleur:['Rouge','Blanc','Rosé','Effervescent'][i%4]}));
+const F=C.projette;
+
+test('la scène suit l’inventaire : cinq clayettes, aucune bouteille sur une place vide',()=>{
+ const vide=C.objets(M,Array(30).fill(null),C.cible(-1));
+ assert.equal(vide.length,5);assert.ok(vide.every(o=>o.type==='clayette'));
+ const l=C.objets(M,pleine.map((s,i)=>i===7||i===20?null:s),C.cible(-1)).filter(o=>o.place>=0);
+ assert.equal(l.length,28);assert.ok(!l.some(o=>o.place===7||o.place===20));
+ assert.deepEqual(net(l.slice(0,4).map(o=>o.couleur)),['Rouge','Blanc','Rosé','Effervescent']);
 });
-test('chaque clayette coulisse indépendamment avec ses six bouteilles et se referme',()=>{
- const closed=C.layers(M,slots,C.target(-1));
- for(let row=0;row<5;row++){
-  const opened=C.layers(M,slots,C.target(row));
-  assert.equal(opened.length,closed.length);
-  for(let i=0;i<opened.length;i++){
-   const shift=opened[i].shift.map((v,k)=>v-closed[i].shift[k]);
-   for(let k=0;k<3;k++)assert.ok(Math.abs(shift[k]-(opened[i].row===row?M.delta[k]:0))<1e-8);
-  }
-  assert.ok(C.shelfPoint(M,row,1)[0]>C.shelfPoint(M,row,0)[0]);
-  assert.ok(C.shelfPoint(M,row,1)[1]>C.shelfPoint(M,row,0)[1]);
+test('une clayette et ses six bouteilles avancent d’un même décalage, les autres ne bougent pas',()=>{
+ for(let r=0;r<5;r++)for(const o of [.25,.6,1]){
+  const ouv=C.cible(-1);ouv[r]=o;
+  for(const x of C.objets(M,pleine,ouv))assert.equal(x.avance,x.clayette===r?-M.sortie*o:-0);
  }
- assert.deepEqual(net(C.target(-1)),[0,0,0,0,0]);
+ assert.deepEqual(net(C.cible(3)),[0,0,0,1,0]);assert.deepEqual(net(C.cible(-1)),[0,0,0,0,0]);
 });
-test('le filtre atténue les bouteilles sans changer leur place',()=>{
- const visible=C.layers(M,slots,C.target(2));
- const filtered=C.layers(M,slots.map((s,i)=>({...s,actif:i!==14})),C.target(2));
- const a=visible.find(l=>l.slot===14),b=filtered.find(l=>l.slot===14);
- assert.deepEqual(net(a.shift),net(b.shift));assert.ok(b.brightness<a.brightness);
+test('la caméra est de face : la vue est symétrique et l’ouverture élargit la clayette sans la décaler',()=>{
+ const c=M.marge[0]+M.centre;
+ for(let r=0;r<5;r++)for(const o of [0,1]){const a=F(M,r,-315,0,0,o),b=F(M,r,315,0,0,o);assert.ok(Math.abs(a[0]+b[0]-2*c)<1e-9);assert.equal(a[1],b[1]);}
+ const l=o=>F(M,1,315,0,0,o)[0]-F(M,1,-315,0,0,o)[0];
+ assert.ok(l(1)/l(0)>1.1&&l(1)/l(0)<1.18);
 });
-test('la profondeur place un objet devant même lorsque le fond est dessiné ensuite',()=>{
- const pixel=(r,g,b,z)=>({color:[r,g,b,255],depth:[z,0,0,255]});
- const meta={width:1,height:1,depthRange:[0,1],assets:{front:{x:0,y:0,w:1,h:1},back:{x:0,y:0,w:1,h:1}}};
- const images={front:pixel(240,10,5,50),back:pixel(0,10,240,200)};
- const render=names=>Array.from(C.rgbaDepthCompositor(meta,images,1,1,names.map(name=>({name,shift:[0,0,0],brightness:1}))));
- assert.deepEqual(render(['back','front']),[240,10,5,255]);
- assert.deepEqual(render(['front','back']),[240,10,5,255]);
+test('le fond des bouteilles se voit clayette rentrée, et la clayette du dessous reste lisible',()=>{
+ for(let r=0;r<5;r++){
+  const fond=F(M,r,0,M.capsule+M.longueur,M.axe+M.rayon,0),dessus=r?F(M,r-1,0,0,-M.planche[1],0)[1]:0;
+  assert.ok(fond[1]>dessus,'clayette '+(r+1));
+  if(r)assert.ok(F(M,r-1,0,0,-M.planche[1],1)[1]<F(M,r,0,M.capsule,M.axe+27,0)[1],'capsules sous la clayette '+r);
+ }
 });
-test('tous les rendus et cartes de profondeur existent et sont inscrits au cache hors ligne',()=>{
+test('toucher une bouteille ouverte la désigne de la capsule au fond, la planche non',()=>{
+ for(let r=0;r<5;r++){
+  for(let k=0;k<6;k++)for(const y of [M.capsule,M.capsule+M.longueur*.4,M.capsule+M.longueur*.95]){const p=F(M,r,C.abscisse(M,k),y,M.axe,1);assert.equal(C.placeTouchee(M,r,p[0],p[1],1),r*6+k);}
+  const p=F(M,r,0,0,-M.planche[1]/2,1);assert.equal(C.placeTouchee(M,r,p[0],p[1],1),-1);
+ }
+});
+test('les volumes sont complets et leurs normales unitaires',()=>{
+ const g=C.volumes(M);assert.deepEqual(net(Object.keys(g.blocs)),['clayette','bordeaux','bourgogne','champagne']);
+ assert.ok(g.indices.every(i=>i<g.sommets.length/9));
+ for(let i=0;i<g.sommets.length;i+=9)assert.ok(Math.abs(Math.hypot(g.sommets[i+3],g.sommets[i+4],g.sommets[i+5])-1)<1e-4);
+});
+test('les images de la cave existent et sont disponibles hors connexion',()=>{
  const sw=readFileSync(new URL('sw.js',racine),'utf8');
- for(const n of Object.keys(M.assets))for(const f of [n+'.webp',n+'-z.png']){
-  const path='interface/img/cave3d/'+f;assert.ok(existsSync(new URL(path,racine)),path);assert.ok(sw.includes("'"+path+"'"),path);
- }
- for(const n of ['rouge','blanc','rose','effervescent']){
-  const path='interface/img/type-'+n+'.webp';assert.ok(existsSync(new URL(path,racine)));assert.ok(sw.includes("'"+path+"'"));
- }
+ for(const f of ['cave3d/cabinet','cave3d/matieres','type-rouge','type-blanc','type-rose','type-effervescent']){const p='interface/img/'+f+'.webp';assert.ok(existsSync(new URL(p,racine)),p);assert.ok(sw.includes("'"+p+"'"),p);}
 });

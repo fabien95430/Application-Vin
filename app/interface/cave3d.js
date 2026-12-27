@@ -1,96 +1,208 @@
-// Rendu 3D pré-calculé de la LS117BLACK, à profondeur conservée, et animation orthographique.
-// Aucune donnée personnelle n'est envoyée. Les 30 emplacements restent ceux de la sauvegarde.
+// Cave LS117BLACK : clayettes et bouteilles en volume (WebGL 2) devant le meuble de l'image validée.
+// Une clayette et ses bouteilles avancent ensemble, sans se déformer. Rien n'est envoyé hors du téléphone.
 window.CAVE3D = (() => {
-  const N = 5, K = 6, TYPES = ['cabinet','clayette','rouge','blanc','rose','effervescent'];
-  const color = x => ({Rouge:'rouge',Blanc:'blanc',Rosé:'rose',Effervescent:'effervescent'}[x] || 'rouge');
-  const target = row => Array.from({length:N},(_,r)=>r === row ? 1 : 0);
-  const sub = (a,b) => a.map((v,k)=>v-b[k]);
-  const add = (a,b,t=1) => a.map((v,k)=>v+b[k]*t);
-  // The actual orthographic projection and camera-space depth are exported by Blender.
-  function layers(meta,slots,opens){
-    const result=[{name:'cabinet',shift:[0,0,0],brightness:1,row:-1,slot:-1}];
-    for(let r=0;r<N;r++){
-      const p=opens[r]||0, shift=add(sub(meta.rowPositions[r],meta.origin),meta.delta,p);
-      result.push({name:'clayette',shift,brightness:.84+.16*p,row:r,slot:-1});
-      for(let k=0;k<K;k++){
-        const i=r*K+k,s=slots[i];if(!s)continue;
-        const at=add(sub(meta.slotPositions[r][k],meta.originBottle),meta.delta,p);
-        // Ambient light rises gradually as the bottle leaves the enclosure; inactive filter remains legible.
-        result.push({name:color(s.couleur),shift:at,brightness:(.78+.22*p)*(s.actif === false ? .36 : 1),row:r,slot:i});
-      }
+  const N = 5, K = 6, DUREE = 570;
+  const FORMES = { Rouge: 'bordeaux', Blanc: 'bourgogne', Rosé: 'bordeaux', Effervescent: 'champagne' };
+  // Verre, lumière qui traverse le verre, capsule.
+  const TEINTES = {
+    Rouge: [[.026, .028, .018], [.42, .21, .05], [.50, .10, .14]],
+    Blanc: [[.27, .27, .055], [.44, .40, .10], [.80, .60, .27]],
+    Rosé: [[.62, .28, .21], [.52, .27, .18], [.80, .55, .40]],
+    Effervescent: [[.022, .070, .034], [.14, .30, .09], [.80, .62, .30]]
+  };
+  const couleur = c => TEINTES[c] ? c : 'Rouge';
+  const cible = row => Array.from({ length: N }, (_, r) => r === row ? 1 : 0);
+  const abscisse = (m, k) => (k - (K - 1) / 2) * m.pas;
+
+  // Point de la clayette r (x vers la droite, y vers le fond, z vers le haut) vers l'image.
+  function projette(m, r, x, y, z, ouverture = 0) {
+    const f = m.recul / (m.recul + y - m.sortie * ouverture);
+    return [m.marge[0] + m.centre + x * f, m.marge[1] + m.planches[r] - m.oeil - (z - m.oeil) * f, f];
+  }
+  // Ce qui est dessiné : cinq clayettes et une bouteille par place occupée, au même décalage que sa clayette.
+  function objets(m, places, ouvertures) {
+    const l = [];
+    for (let r = 0; r < N; r++) {
+      const avance = -m.sortie * (ouvertures[r] || 0);
+      l.push({ type: 'clayette', clayette: r, place: -1, x: 0, avance, eclat: 1 });
+      for (let k = 0; k < K; k++) { const i = r * K + k, s = places[i]; if (s) l.push({ type: FORMES[couleur(s.couleur)], couleur: couleur(s.couleur), clayette: r, place: i, x: abscisse(m, k), avance, eclat: s.actif === false ? .3 : 1 }); }
     }
-    return result;
+    return l;
   }
-  function shelfPoint(meta,r,open=0){const p=add(meta.rowPositions[r],meta.delta,(.565/2-.018-.1)/meta.extension+open);return [p[0],p[1]+3];}
-  let cache=null;
-  function loadAsset(src){return new Promise((ok,bad)=>{const a=new Image();a.onload=()=>ok(a);a.onerror=()=>bad(Error('Image non disponible : '+src));a.src=src;});}
-  function load(root){
-    if(cache?.root===root)return cache.promise;
-    const promise=Promise.all(TYPES.map(async n=>[n,{color:await loadAsset(root+n+'.webp'),depth:await loadAsset(root+n+'-z.png')}])).then(p=>Object.fromEntries(p));
-    cache={root,promise};promise.catch(()=>{if(cache?.promise===promise)cache=null;});return promise;
-  }
-  function gpu(canvas,meta,images) {
-    const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false});if(!gl)throw Error('WebGL 2 non disponible');
-    let pg,buffer,vao,tex=[];
-    const vertex=`#version 300 es
-    in vec2 a;uniform vec4 rect;uniform vec2 size;out vec2 uv;
-    void main(){vec2 p=(rect.xy+a*rect.zw)/size;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);uv=a;}`;
-    const fragment=`#version 300 es
-    precision highp float;in vec2 uv;uniform sampler2D col,zmap;uniform float zshift,lum;out vec4 outColor;
-    void main(){vec4 c=texture(col,uv);if(c.a<.012)discard;vec2 d=texture(zmap,uv).rg;float z=(floor(d.r*255.+.5)*256.+floor(d.g*255.+.5))/65535.;gl_FragDepth=clamp(z+zshift,0.,.99999);outColor=vec4(c.rgb*lum,c.a);}`;
-    function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(e);}return s;}
-    try{
-      const vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);pg=gl.createProgram();gl.attachShader(pg,vs);gl.attachShader(pg,fs);gl.linkProgram(pg);gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pg));gl.useProgram(pg);
-      const u=Object.fromEntries(['rect','size','col','zmap','zshift','lum'].map(x=>[x,gl.getUniformLocation(pg,x)]));
-      vao=gl.createVertexArray();gl.bindVertexArray(vao);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,0,1,1,0,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(pg,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-      function texture(image,depth){const t=gl.createTexture();tex.push(t);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,depth?gl.NEAREST:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,depth?gl.NEAREST:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
-      const textures=Object.fromEntries(TYPES.map(n=>[n,[texture(images[n].color,false),texture(images[n].depth,true)]]));
-      gl.uniform1i(u.col,0);gl.uniform1i(u.zmap,1);gl.uniform2f(u.size,meta.width,meta.height);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      return {draw(items){gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pg);gl.bindVertexArray(vao);for(const l of items){const m=meta.assets[l.name],d=l.shift,ts=textures[l.name];gl.uniform4f(u.rect,m.x+d[0],m.y+d[1],m.w,m.h);gl.uniform1f(u.zshift,d[2]/(meta.depthRange[1]-meta.depthRange[0]));gl.uniform1f(u.lum,l.brightness);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ts[0]);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ts[1]);gl.drawArrays(gl.TRIANGLES,0,6);}},dispose(){tex.forEach(t=>gl.deleteTexture(t));gl.deleteBuffer(buffer);gl.deleteVertexArray(vao);gl.deleteProgram(pg);gl.getExtension('WEBGL_lose_context')?.loseContext();}};
-    }catch(e){tex.forEach(t=>gl.deleteTexture(t));if(buffer)gl.deleteBuffer(buffer);if(vao)gl.deleteVertexArray(vao);if(pg)gl.deleteProgram(pg);gl.getExtension('WEBGL_lose_context')?.loseContext();throw e;}
-  }
-  // Software fallback: same real rendered images and same depth/sorting, on a smaller pixel grid.
-  // This is also used to verify the compositing without a GPU. The inverse projection is linear.
-  function rgbaDepthCompositor(meta,images,width,height,items){
-    const scaleX=width/meta.width,scaleY=height/meta.height,buffer=new Uint8ClampedArray(width*height*4),zbuf=new Float32Array(width*height);zbuf.fill(1.00001);
-    for(const l of items){
-      const m=meta.assets[l.name],src=images[l.name],d=l.shift,zz=d[2]/(meta.depthRange[1]-meta.depthRange[0]);
-      const x0=(m.x+d[0])*scaleX,y0=(m.y+d[1])*scaleY,x1=x0+m.w*scaleX,y1=y0+m.h*scaleY;
-      for(let y=Math.max(0,Math.floor(y0));y<Math.min(height,Math.ceil(y1));y++)for(let x=Math.max(0,Math.floor(x0));x<Math.min(width,Math.ceil(x1));x++){
-        const ix=Math.floor((x+.5-x0)/scaleX),iy=Math.floor((y+.5-y0)/scaleY);if(ix<0||iy<0||ix>=m.w||iy>=m.h)continue;
-        const si=(iy*m.w+ix)*4,a=src.color[si+3]/255;if(a<.012)continue;
-        const dep=(src.depth[si]*256+src.depth[si+1])/65535+zz,j=y*width+x;if(dep>zbuf[j]+.00001)continue;zbuf[j]=Math.min(1,dep);const di=j*4,old=buffer[di+3]/255,oa=a+old*(1-a);if(oa<=0)continue;
-        for(let c=0;c<3;c++)buffer[di+c]=(src.color[si+c]*l.brightness*a+buffer[di+c]*old*(1-a))/oa;buffer[di+3]=oa*255;
-      }
+  // Place touchée sur une clayette ouverte, de la capsule au fond de la bouteille ; -1 sur la planche ou à côté.
+  function placeTouchee(m, r, px, py, ouverture = 1) {
+    const devant = m.capsule, fond = m.capsule + m.longueur;
+    for (let k = 0; k < K; k++) {
+      const a = projette(m, r, abscisse(m, k), devant, m.axe, ouverture), b = projette(m, r, abscisse(m, k), fond, m.axe, ouverture);
+      const t = Math.max(0, Math.min(1, (a[1] - py) / (a[1] - b[1]))), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, f = a[2] + (b[2] - a[2]) * t;
+      if (Math.abs(px - x) <= m.pas * f / 2 && py <= a[1] + 34 * a[2] && py >= b[1] - m.rayon * b[2] && Math.abs(py - y) <= (m.rayon + 4) * f) return r * K + k;
     }
-    return buffer;
+    return -1;
   }
-  function cpu(canvas,meta,imgs){const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)throw Error('Canvas 2D non disponible');const images={};for(const n of TYPES){const m=meta.assets[n],c=document.createElement('canvas');c.width=m.w;c.height=m.h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(imgs[n].color,0,0);const color=g.getImageData(0,0,m.w,m.h).data;g.clearRect(0,0,m.w,m.h);g.drawImage(imgs[n].depth,0,0);const depth=g.getImageData(0,0,m.w,m.h).data;images[n]={color,depth};}return{draw(items){const w=canvas.width,h=canvas.height;ctx.putImageData(new ImageData(rgbaDepthCompositor(meta,images,w,h,items),w,h),0,0);},dispose(){}};}
-  function mount(host,slots,opts={}){
-    const meta=opts.meta||window.CAVEMODELE;if(!meta)return null;
-    let canvas=host.querySelector('canvas'),fallback=host.querySelector('.meuble'),scene=host.querySelector('.cave3d-scene'),hit=host.querySelector('.cave3d-hits'),placeholder=host.querySelector('.cave3d-base');if(!canvas||!fallback||!scene||!hit)return null;
-    let row=Number.isInteger(opts.initial)&&opts.initial>=0&&opts.initial<N?opts.initial:-1,opens=target(row),from=opens.slice(),to=opens.slice(),start=0,frame=0,dead=false,visible=true,ready=false,backend=null,obs=null,gpuMode=true;
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, root=opts.root||'interface/img/cave3d/';
-    const buttons=[];const accessible=host.querySelector('.cave3d-accessibles');
-    function status(){for(let r=0;r<N;r++){const yes=r===row;buttons[r]?.setAttribute('aria-pressed',String(yes));const b=accessible?.children[r];b?.setAttribute('aria-pressed',String(yes));}opts.onShelf?.(row);}
-    function position(){for(let r=0;r<N;r++){const p=shelfPoint(meta,r,opens[r]);buttons[r].style.left=100*p[0]/meta.width+'%';buttons[r].style.top=100*p[1]/meta.height+'%';}}
-    function draw(){if(!ready||dead||!visible)return;backend.draw(layers(meta,slots,opens));position();}
-    function size(){if(!ready||dead)return;const rect=canvas.getBoundingClientRect();if(rect.width<2)return;const dpr=Math.min(devicePixelRatio||1,gpuMode?2:1.15);canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.round(canvas.width*meta.height/meta.width);draw();}
-    function tick(t){frame=0;if(!visible||dead)return;if(!start)start=t;const d=reduced?1:Math.min(1,(t-start)/570),f=d*d*(3-2*d);opens=from.map((v,i)=>v+(to[i]-v)*f);draw();if(d<1)frame=requestAnimationFrame(tick);else{start=0;opens=to.slice();draw();}}
-    function choose(r){if(r<0||r>=N)return;row=row===r?-1:r;from=opens.slice();to=target(row);start=0;if(frame)cancelAnimationFrame(frame);frame=0;status();if(visible&&ready)frame=requestAnimationFrame(tick);}
-    function close(){if(row>=0)choose(row);}
-    for(let r=0;r<N;r++){const b=document.createElement('button');b.type='button';b.className='cave3d-hit';b.setAttribute('aria-label',`Ouvrir ou fermer la clayette ${r+1}`);b.addEventListener('click',()=>choose(r));hit.append(b);buttons.push(b);if(accessible){const n=document.createElement('button');n.type='button';n.textContent=String(r+1);n.setAttribute('aria-label',`Clayette ${r+1}`);n.addEventListener('click',()=>choose(r));accessible.append(n);}}
-    function onCanvas(e){if(row<0)return;const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*meta.width/rect.width,y=(e.clientY-rect.top)*meta.height/rect.height;let i=-1,d=40;for(let k=0;k<K;k++){const p=add(meta.slotPositions[row][k],meta.delta,opens[row]);const q=Math.hypot(x-p[0],y-p[1]);if(q<d){i=row*K+k;d=q;}}if(i>=0)opts.onSlot?.(i);}
-    let removeCanvasListener=()=>{};
-    function replaceCPU(imgs){const c=canvas.cloneNode(false);canvas.replaceWith(c);removeCanvasListener();canvas=c;gpuMode=false;backend=cpu(canvas,meta,imgs);}
-    load(root).then(imgs=>{
-      if(dead)return;try{backend=gpu(canvas,meta,imgs);}catch(e){console.warn('Cave 3D : composition de secours',e);replaceCPU(imgs);}
-      canvas.addEventListener('click',onCanvas);removeCanvasListener=()=>canvas.removeEventListener('click',onCanvas);
-      canvas.addEventListener('webglcontextlost',e=>{if(dead||!gpuMode)return;e.preventDefault();try{obs?.disconnect();replaceCPU(imgs);canvas.addEventListener('click',onCanvas);removeCanvasListener=()=>canvas.removeEventListener('click',onCanvas);obs=new ResizeObserver(size);obs.observe(canvas);size();}catch(err){scene.hidden=true;fallback.hidden=false;}},{once:true});
-      ready=true;fallback.hidden=true;scene.hidden=false;placeholder?.setAttribute('hidden','');obs=new ResizeObserver(size);obs.observe(canvas);size();status();draw();if(visible&&opens.some((p,r)=>Math.abs(p-to[r])>.001)){from=opens.slice();start=0;frame=requestAnimationFrame(tick);}
-    }).catch(e=>{if(dead)return;console.warn('Cave 3D : images indisponibles',e);scene.hidden=true;fallback.hidden=false;});
-    fallback.hidden=true;scene.hidden=false;position();status();
-    return {close,choose,dispose(){dead=true;obs?.disconnect();if(frame)cancelAnimationFrame(frame);removeCanvasListener();backend?.dispose();},visible(v){visible=v;if(!v&&frame){cancelAnimationFrame(frame);frame=0;}if(v){size();if(ready&&opens.some((p,r)=>Math.abs(p-to[r])>.001)){from=opens.slice();start=0;frame=requestAnimationFrame(tick);}}}};
+
+  /* Volumes. Sommet : position, normale, texture, matière. */
+  const VERRE = 0, CAPSULE = 1, SCEAU = 2, PAPIER = 3, BOIS = 4, NOIR = 5, METAL = 6;
+  function maillage() {
+    const v = [], idx = []; let n = 0;
+    const sommet = (p, q, t, m) => { v.push(...p, ...q, ...t, m); return n++; };
+    // Surface de révolution autour de l'axe de la bouteille ; un angle vif garde deux normales.
+    const tour = (profil, matiere, a0 = -Math.PI, a1 = Math.PI, seg = 48, papier = false) => {
+      const nor = profil.slice(1).map((p, i) => { const dy = p[0] - profil[i][0], dr = p[1] - profil[i][1], l = Math.hypot(dy, dr) || 1; return [-dr / l, dy / l]; });
+      for (let i = 0; i < nor.length; i++) {
+        const lisse = (a, b) => { if (!b || a[0] * b[0] + a[1] * b[1] < .86) return a; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y); return [x / l, y / l]; };
+        const na = lisse(nor[i], nor[i - 1]), nb = lisse(nor[i], nor[i + 1]), base = n;
+        for (let j = 0; j <= seg; j++) { const a = a0 + (a1 - a0) * j / seg, s = Math.sin(a), c = Math.cos(a);
+          [[profil[i], na, i], [profil[i + 1], nb, i + 1]].forEach(([p, q, e]) => sommet([p[1] * s, p[0], p[1] * c], [q[1] * s, q[0], q[1] * c], papier ? [j / seg, 1 - e / (profil.length - 1)] : [0, 0], matiere)); }
+        for (let j = 0; j < seg; j++) { const a = base + j * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+      }
+    };
+    const quad = (pts, q, t, m) => { const b = n; pts.forEach((p, i) => sommet(p, q, t[i], m)); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+    const boite = (x0, x1, y0, y1, z0, z1, m, uv = false) => {
+      const t = uv ? [[0, 1], [1, 1], [1, 0], [0, 0]] : [[0, 0], [0, 0], [0, 0], [0, 0]], h = uv ? [[0, .22], [1, .22], [1, .02], [0, .02]] : t;
+      quad([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], t, m);
+      quad([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], h, m);
+      quad([[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], [-1, 0, 0], t, m);
+      quad([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], [1, 0, 0], t, m);
+    };
+    const disque = (y, r, z) => { const b = n; sommet([0, y, z], [0, -1, 0], [.5, .5], SCEAU); for (let j = 0; j <= 48; j++) { const a = j / 48 * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); sommet([r * s, y, z + r * c], [0, -1, 0], [.5 + s * .5, .5 - c * .5], SCEAU); if (j) idx.push(b, b + j, b + j + 1); } };
+    return { v, idx, tour, boite, disque, fin: () => idx.length };
   }
-  return {mount,layers,target,shelfPoint,rgbaDepthCompositor};
+  const CORPS = {
+    bordeaux: { capsule: [[0, 22.5], [1.5, 25], [4, 26.5], [12, 26.5], [12.4, 25], [72, 24.5], [73, 22]], verre: [[72, 21.5], [104, 22], [120, 24.5], [134, 30], [148, 38], [162, 44], [178, 47], [194, 48], [392, 48], [402, 46.5], [408, 42], [411, 34], [411, 0]] },
+    bourgogne: { capsule: [[0, 22.5], [1.5, 25], [4, 26.5], [12, 26.5], [12.4, 25], [66, 24.5], [67, 22]], verre: [[66, 21.5], [84, 23], [110, 27], [140, 34], [170, 40.5], [196, 45], [220, 47.5], [240, 48], [392, 48], [402, 46.5], [408, 42], [411, 34], [411, 0]] },
+    champagne: { capsule: [[0, 21], [2, 25], [7, 27.5], [15, 28.5], [22, 26.5], [27, 24.5], [33, 26.5], [38, 29], [44, 28.5], [48, 25.5], [80, 27.5], [110, 33], [138, 40], [139, 38]], verre: [[136, 38.5], [155, 43], [176, 46.5], [200, 48], [392, 48], [402, 46.5], [408, 42], [411, 34], [411, 0]] }
+  };
+  function volumes(m) {
+    const g = maillage(), t = {}, bloc = (nom, f) => { const a = g.fin(); f(); t[nom] = [a, g.fin() - a]; };
+    const [L, H, E] = m.planche, avec = (p, f) => p.map(([s, r]) => [s + m.capsule, r + (f || 0)]);
+    bloc('clayette', () => {
+      g.boite(-L / 2, L / 2, 0, E, -H, 0, BOIS, true);
+      g.boite(-L / 2 + 8, L / 2 - 8, E, 442, -14, -9, NOIR);
+      for (let i = 0; i <= 12; i++) { const x = -L / 2 + 16 + i * (L - 32) / 12; g.boite(x - 1.6, x + 1.6, E, 438, -9, -5.5, METAL); }
+      for (const s of [-1, 1]) { const x = s * (L / 2 - 2); g.boite(x - 3, x + 3, 6, 440, -12, 14, METAL); g.boite(x - 4.5, x + 4.5, 4, 26, -16, 26, METAL); }
+    });
+    for (const [nom, c] of Object.entries(CORPS)) bloc(nom, () => {
+      g.tour(avec(c.verre), VERRE); g.tour(avec(c.capsule), CAPSULE); g.disque(m.capsule, 22.5, 0);
+      const [a, b] = m.etiquette, p = []; for (let i = 0; i <= 6; i++) p.push([a + (b - a) * i / 6, 48.5]);
+      g.tour(avec(p), PAPIER, -1.36, 1.36, 40, true);
+    });
+    return { sommets: new Float32Array(g.v), indices: new Uint32Array(g.idx), blocs: t };
+  }
+
+  const SOMMET = `#version 300 es
+  layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 t;layout(location=3) in float m;
+  uniform vec4 ecran,cam;uniform vec3 decal;uniform float haut;out vec3 P,Nn;out vec2 T;flat out float M;
+  void main(){vec3 q=p+decal;P=q;Nn=n;T=t;M=m;float w=cam.x+q.y,f=cam.x/w;
+    vec2 s=vec2(ecran.z+q.x*f,haut-cam.y-(q.z-cam.y)*f)/ecran.xy;float a=cam.z,b=cam.w;
+    gl_Position=vec4((s.x*2.-1.)*w,(1.-s.y*2.)*w,((b+a)*w-2.*a*b)/(b-a),w);}`;
+  const PIXEL = `#version 300 es
+  precision highp float;in vec3 P,Nn;in vec2 T;flat in float M;uniform vec4 cam;uniform vec3 decal,verre,lueur,capsule;uniform vec4 zone;uniform float eclat,ombre,led;
+  uniform sampler2D matieres,etiquettes;out vec4 sortie;
+  float boite(vec3 r,vec3 d,vec3 u,vec2 t,float b){vec3 v=normalize(cross(d,u));u=cross(v,d);float z=dot(r,d);if(z<.05)return 0.;vec2 q=abs(vec2(dot(r,v),dot(r,u))/z)-t;return (1.-smoothstep(-b,b,q.x))*(1.-smoothstep(-b,b,q.y));}
+  vec3 studio(vec3 r){vec3 c=mix(vec3(.02,.018,.016),vec3(.20,.17,.135),smoothstep(-.3,1.,r.z));
+    c+=vec3(1.,.95,.87)*1.05*boite(r,normalize(vec3(-.62,-.52,.70)),vec3(0,0,1),vec2(.20,.34),.05);
+    c+=vec3(1.,.95,.87)*.72*boite(r,normalize(vec3(.66,-.48,.66)),vec3(0,0,1),vec2(.13,.32),.05);
+    c+=vec3(1.,.66,.30)*.55*boite(r,normalize(vec3(0.,.25,1.)),vec3(0,1,0),vec2(.75,.10),.10);return c;}
+  float bande(float a,float c,float l,float b){return 1.-smoothstep(l-b,l+b,abs(a-c));}
+  // Reflets du studio sur un corps rond : deux longues bandes, élargies en fenêtres sur l'épaule.
+  float reflets(vec3 N,float y){float a=atan(N.x,max(N.z,.001)),e=smoothstep(.10,.34,-N.y)*(1.-smoothstep(.50,.72,-N.y)),v=smoothstep(-.2,.2,N.z);
+    return v*(.26*bande(a,-.60,.055,.05)+.15*bande(a,.66,.035,.04)+e*(.62*bande(a,-.62,.17,.05)+.50*bande(a,.62,.14,.05)));}
+  void main(){vec3 N=normalize(Nn),V=normalize(vec3(0.,-cam.x,cam.y)-P);float q=dot(N,V);if(q<0.)N=M<3.5?normalize(N-V*q):-N;float nv=max(dot(N,V),0.);vec3 R=reflect(-V,N),L=normalize(vec3(-.25,-.55,.8));
+    float jour=max(dot(N,L),0.),dessous=mix(.42,1.,smoothstep(-.75,.45,N.z));vec3 c;
+    if(M<.5){float F=pow(1.-nv,3.),tr=smoothstep(.15,1.,1.-abs(N.x))*smoothstep(-.25,.75,N.z);c=verre*(.35+.65*jour)+lueur*(.34*F+.17*tr*(1.-tr)*2.);c*=mix(.5,1.,smoothstep(0.,.75,nv));
+      c+=vec3(1.,.96,.90)*reflets(N,P.y)+vec3(1.,.72,.42)*.10*pow(max(N.z,0.),24.)+studio(R)*F*.25;}
+    else if(M<2.5){vec3 b=capsule;if(M>1.5){vec4 s=texture(matieres,vec2(T.x*.125,(56.+T.y*128.)/192.));b=mix(b*(.62+.42*s.g*2.),mix(vec3(.93,.70,.36),b*.42,step(.52,capsule.g)),s.r*.92);}
+      float e=pow(max(dot(R,L),0.),14.);c=b*(.40+.78*jour)+mix(vec3(1.),b,.55)*(e*.40+studio(R)*.30);c+=mix(vec3(1.),b,.4)*reflets(N,P.y)*.9;if(M>1.5)c=b*1.02+vec3(.05,.035,.02);}
+    else if(M<3.5){vec4 s=texture(etiquettes,zone.xy+T*zone.zw);c=s.rgb*(.66+.40*jour)*vec3(1.,.97,.91)*mix(.62,1.,smoothstep(.05,.75,N.z));c+=reflets(N,P.y)*.10;}
+    else if(M<4.5){vec4 s=texture(matieres,vec2(.004+T.x*.992,(1.+T.y*46.)/192.));c=s.rgb*(N.y<-.5?1.02:N.z>.5?1.10:.7);}
+    else if(M<5.5)c=vec3(.050,.044,.040);
+    else c=vec3(.30,.285,.27)*(.5+.7*jour)+studio(R)*.5;
+    // La lumière baisse vers le fond du meuble, sans jamais cacher le fond des bouteilles.
+    float y=P.y,f=mix(1.,.60,smoothstep(130.,500.,y));f*=mix(1.,.82,smoothstep(-40.,60.,y));
+    if(M<3.5&&M>.5)c*=dessous;c*=f*(1.-ombre*smoothstep(-20.,60.,y)*.45);c+=c*vec3(.34,.17,.02)*led*smoothstep(0.,.9,N.z)*smoothstep(0.,120.,y);
+    sortie=vec4(clamp(c,0.,1.)*eclat+vec3(.012,.010,.009)*(1.-eclat),1.);}`;
+
+  const TX = 256, TY = 232, AW = K * TX, AH = N * TY;
+  // Moteur graphique : dessine la liste d'objets, ne connaît ni les vins ni l'inventaire.
+  function moteur(canvas, m, matieres, atlas) {
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true }); if (!gl) throw Error('WebGL 2 non disponible');
+    const nuance = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; };
+    const pg = gl.createProgram(); gl.attachShader(pg, nuance(gl.VERTEX_SHADER, SOMMET)); gl.attachShader(pg, nuance(gl.FRAGMENT_SHADER, PIXEL)); gl.linkProgram(pg);
+    if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pg)); gl.useProgram(pg);
+    const u = Object.fromEntries(['ecran', 'cam', 'decal', 'haut', 'verre', 'lueur', 'capsule', 'zone', 'eclat', 'ombre', 'led', 'matieres', 'etiquettes'].map(x => [x, gl.getUniformLocation(pg, x)]));
+    const g = volumes(m); gl.bindVertexArray(gl.createVertexArray());
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.sommets, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.indices, gl.STATIC_DRAW);
+    [[3, 0], [3, 12], [2, 24], [1, 32]].forEach(([t, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, t, gl.FLOAT, false, 36, o); });
+    const fin = gl.getExtension('EXT_texture_filter_anisotropic');
+    const texture = (unite, img) => { gl.activeTexture(gl.TEXTURE0 + unite); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); charge(unite, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if (fin) gl.texParameterf(gl.TEXTURE_2D, fin.TEXTURE_MAX_ANISOTROPY_EXT, 8); };
+    const charge = (unite, img) => { gl.activeTexture(gl.TEXTURE0 + unite); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); };
+    texture(0, matieres); texture(1, atlas); gl.uniform1i(u.matieres, 0); gl.uniform1i(u.etiquettes, 1);
+    gl.uniform4f(u.ecran, m.width, m.height, m.marge[0] + m.centre, 0); gl.uniform4f(u.cam, m.recul, m.oeil, m.recul - 500, m.recul + 700); gl.enable(gl.DEPTH_TEST);
+    return {
+      etiquettes: () => charge(1, atlas),
+      dessine(liste, ouvertures) {
+        gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        for (const o of liste) {
+          const [a, n] = g.blocs[o.type], t = TEINTES[o.couleur || 'Rouge'], b = o.place >= 0, i = b ? o.place : 0;
+          gl.uniform3f(u.decal, o.x, o.avance, b ? m.axe : 0); gl.uniform1f(u.haut, m.marge[1] + m.planches[o.clayette]);
+          gl.uniform3fv(u.verre, t[0]); gl.uniform3fv(u.lueur, t[1]); gl.uniform3fv(u.capsule, t[2]); gl.uniform1f(u.eclat, o.eclat);
+          gl.uniform4f(u.zone, (i % K * TX + 2) / AW, (Math.floor(i / K) * TY + 2) / AH, (TX - 4) / AW, (TY - 4) / AH);
+          gl.uniform1f(u.ombre, o.clayette ? ouvertures[o.clayette - 1] : 0); gl.uniform1f(u.led, o.clayette ? .25 : 1);
+          gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, a * 4);
+        }
+      },
+      libere: () => gl.getExtension('WEBGL_lose_context')?.loseContext()
+    };
+  }
+
+  const images = new Map();
+  const image = src => { if (!images.has(src)) { const p = new Promise((ok, non) => { const a = new Image(); a.onload = () => ok(a); a.onerror = () => { images.delete(src); non(Error('Image non disponible : ' + src)); }; a.src = src; }); images.set(src, p); } return images.get(src); };
+  // Étiquette : la vraie photo du vin quand elle existe, sinon ses informations enregistrées, rien d'inventé.
+  function peint(c, x, y, e, photo) {
+    c.save(); c.beginPath(); c.rect(x, y, TX, TY); c.clip(); c.translate(x, y); c.fillStyle = '#eee3cd'; c.fillRect(0, 0, TX, TY);
+    if (photo) { const [a, b, l, h] = e.zone; c.drawImage(photo, a * photo.naturalWidth, b * photo.naturalHeight, l * photo.naturalWidth, h * photo.naturalHeight, 0, 0, TX, TY); }
+    else {
+      c.strokeStyle = '#a37f3c'; c.lineWidth = 3; c.strokeRect(9, 9, TX - 18, TY - 18); c.lineWidth = 1; c.strokeRect(15, 15, TX - 30, TY - 30); c.textAlign = 'center'; c.textBaseline = 'middle';
+      const l = e.lignes, large = (t, max, taille, gras) => { c.font = `${gras} ${taille}px "Bodoni Moda",Didot,serif`; const w = c.measureText(t).width; if (w > max) c.font = `${gras} ${taille * max / w}px "Bodoni Moda",Didot,serif`; };
+      const pas = Math.min(46, 112 / Math.max(1, l.length)), y0 = 88 - (l.length - 1) * pas / 2; c.fillStyle = '#3f1019'; l.forEach((t, i) => { large(t, 152, pas * .92, 600); c.fillText(t, TX / 2, y0 + i * pas); });
+      c.fillStyle = '#8a6726'; large(String(e.mil || ''), 120, 38, 600); c.fillText(String(e.mil || ''), TX / 2, 168); c.fillStyle = '#3f1019'; large(e.app || '', 152, 24, 600); c.fillText(e.app || '', TX / 2, 202);
+    }
+    c.restore();
+  }
+
+  function mount(host, places, opts = {}) {
+    const m = opts.meta || window.CAVEMODELE; if (!m) return null;
+    let canvas = host.querySelector('canvas'), secours = host.querySelector('.meuble'), scene = host.querySelector('.cave3d-scene'), zones = host.querySelector('.cave3d-hits'); if (!canvas || !secours || !scene || !zones) return null;
+    let row = Number.isInteger(opts.initial) && opts.initial >= 0 && opts.initial < N ? opts.initial : -1, ouv = cible(row), de = ouv.slice(), vers = ouv.slice(), debut = 0, image1 = 0, fini = false, visible = true, rendu = null, vue = null;
+    const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, racine = opts.root || 'interface/img/cave3d/', boutons = [], acces = host.querySelector('.cave3d-accessibles');
+    const atlas = document.createElement('canvas'); atlas.width = AW; atlas.height = AH; const pinceau = atlas.getContext('2d');
+    const etat = () => { for (let r = 0; r < N; r++) { boutons[r].setAttribute('aria-pressed', String(r === row)); acces?.children[r]?.setAttribute('aria-pressed', String(r === row)); } opts.onShelf?.(row); };
+    // Clayette fermée : toute la rangée l'ouvre. Ouverte : seule la planche la referme, les bouteilles restent à toucher.
+    const situe = () => { for (let r = 0; r < N; r++) { const o = ouv[r], L = m.planche[0] / 2, a = projette(m, r, -L, 0, 0, o), b = projette(m, r, L, 0, -m.planche[1], o), haut = r === row ? a[1] - 4 : a[1] - 170, bas = r === row ? b[1] + 22 : b[1] + 8, s = boutons[r].style;
+      s.left = 100 * a[0] / m.width + '%'; s.width = 100 * (b[0] - a[0]) / m.width + '%'; s.top = 100 * haut / m.height + '%'; s.height = 100 * (bas - haut) / m.height + '%'; } };
+    const dessine = () => { if (!rendu || fini || !visible) return; rendu.dessine(objets(m, places, ouv), ouv); situe(); };
+    const taille = () => { if (!rendu || fini) return; const q = canvas.getBoundingClientRect(); if (q.width < 2) return; const w = Math.round(q.width * Math.min(devicePixelRatio || 1, 3)); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * m.height / m.width); } dessine(); };
+    const pas = t => { image1 = 0; if (!visible || fini) return; if (!debut) debut = t; const d = calme ? 1 : Math.min(1, (t - debut) / DUREE), f = d * d * (3 - 2 * d); ouv = de.map((v, i) => v + (vers[i] - v) * f); if (d >= 1) { debut = 0; ouv = vers.slice(); } dessine(); if (d < 1) image1 = requestAnimationFrame(pas); };
+    const anime = () => { de = ouv.slice(); debut = 0; if (image1) cancelAnimationFrame(image1); image1 = 0; if (visible && rendu) image1 = requestAnimationFrame(pas); else if (!rendu) { ouv = vers.slice(); situe(); } };
+    const choose = r => { if (r < 0 || r >= N) return; row = row === r ? -1 : r; vers = cible(row); etat(); situe(); anime(); };
+    const close = () => { if (row >= 0) choose(row); };
+    for (let r = 0; r < N; r++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cave3d-hit'; b.setAttribute('aria-label', `Ouvrir ou fermer la clayette ${r + 1}`); b.addEventListener('click', () => choose(r)); zones.append(b); boutons.push(b);
+      if (acces) { const n = document.createElement('button'); n.type = 'button'; n.textContent = String(r + 1); n.setAttribute('aria-label', `Clayette ${r + 1}`); n.addEventListener('click', () => choose(r)); acces.append(n); } }
+    canvas.addEventListener('click', e => { if (row < 0) return; const q = canvas.getBoundingClientRect(), i = placeTouchee(m, row, (e.clientX - q.left) * m.width / q.width, (e.clientY - q.top) * m.height / q.height, ouv[row]); if (i >= 0) opts.onSlot?.(i); });
+    const abandonne = e => { if (fini) return; console.warn('Cave 3D : affichage simple', e); scene.hidden = true; secours.hidden = false; };
+    const etiquettes = () => places.forEach((s, i) => { const e = s?.etiquette; if (!e) return; const x = i % K * TX, y = Math.floor(i / K) * TY; peint(pinceau, x, y, e);
+      if (e.src) image(e.src).then(p => { if (fini) return; peint(pinceau, x, y, e, p); rendu?.etiquettes(); dessine(); }).catch(() => {}); });
+    etiquettes(); document.fonts?.load('600 40px "Bodoni Moda"').then(() => { if (fini) return; etiquettes(); rendu?.etiquettes(); dessine(); }).catch(() => {});
+    image(racine + 'matieres.webp').then(mat => { if (fini) return;
+      try { rendu = moteur(canvas, m, mat, atlas); } catch (e) { return abandonne(e); }
+      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); rendu = null; if (!fini) abandonne(Error('contexte perdu')); }, { once: true });
+      vue = new ResizeObserver(taille); vue.observe(canvas); taille(); if (ouv.some((v, i) => v !== vers[i])) anime();
+    }).catch(abandonne);
+    secours.hidden = true; scene.hidden = false; situe(); etat();
+    return { close, choose, dispose() { fini = true; vue?.disconnect(); if (image1) cancelAnimationFrame(image1); rendu?.libere(); rendu = null; }, visible(v) { visible = v; if (!v && image1) { cancelAnimationFrame(image1); image1 = 0; } if (v) { taille(); if (rendu && ouv.some((p, r) => Math.abs(p - vers[r]) > .001)) anime(); } } };
+  }
+  return { mount, objets, projette, placeTouchee, volumes, cible, abscisse };
 })();
