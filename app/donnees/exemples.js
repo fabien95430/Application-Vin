@@ -23,8 +23,8 @@ window.EXEMPLES = {
     cave: ['canevas','canevas','canevas','canevas',null,'croquis', 'ebauche','ebauche','ebauche','ebauche','ebauche','ebauche', 'maquette','maquette','maquette',null,null,null, 'esquisse','esquisse',null,null,'epures','epures', null,null,null,null,null,null],
     prix: { canevas: 12.9, croquis: 9.9, ebauche: 8.9, maquette: 7.9, esquisse: 8.5, epures: 6.9 },
     notes: [
-      { vin: 'maquette', note: 4, texte: 'Rond et gourmand, parfait sur une entrecôte.', date: '2026-12-13' },
-      { vin: 'esquisse', note: 3, texte: 'Agréable, un peu léger pour moi.', date: '2026-11-21' }
+      { vin: 'maquette', note: 4, texte: '', date: '2026-12-13' },
+      { vin: 'esquisse', note: 3, texte: '', date: '2026-11-21' }
     ],
     histo: [
       { t: 'degustation', vin: 'maquette', n: 1, date: '2026-12-13' },

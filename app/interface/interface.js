@@ -223,6 +223,7 @@ const A = {
   revoir: () => window.LANCEMENT.joue()
 };
 const dit2 = m => { let p = $('#manque'); if (!p) { p = document.createElement('p'); p.id = 'manque'; p.setAttribute('role', 'alert'); p.style.cssText = 'color:var(--vin);font-size:15px'; $('#et').after(p); } p.textContent = m; };
+addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('clavier'); }); addEventListener('pointerdown', () => document.documentElement.classList.remove('clavier'));
 document.addEventListener('click', e => { if (e.target === dlg) return dlg.close(); const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b); });
 // Même nom et même millésime : c'est le même vin, on complète sa fiche au lieu d'en créer une deuxième.
 const cle = x => (x.nom + x.mil).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
