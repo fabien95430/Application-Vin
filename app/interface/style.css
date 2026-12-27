@@ -80,3 +80,9 @@ label{display:block;font-size:14px;color:var(--doux);margin-top:14px}input,selec
 #lance p{position:absolute;left:0;right:0;top:calc(var(--haut) + 11%);text-align:center;font-size:54px;color:var(--vin);opacity:0;transform:translateY(8px);transition:opacity .9s ease,transform 1.1s ease}#lance.nom p{opacity:1;transform:none}#lance.fin{opacity:0;pointer-events:none}#lance.fin canvas{opacity:0;transform:scale(1.06)}#lance.fin p{opacity:0;transition-duration:.45s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
 .offre>button{align-self:start}
+[hidden]{display:none!important}.cache{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0;pointer-events:none}
+.cache:focus-visible{outline:none}label:has(+.cache:focus-visible){outline:2px solid var(--or);outline-offset:3px}
+.rien{display:grid;justify-items:center;text-align:center;gap:14px;padding-top:26px}.rien img{height:min(44vh,340px);width:auto;filter:drop-shadow(0 12px 10px rgba(66,32,16,.28))}.rien h2{font-size:27px;margin-top:8px}.rien p{color:var(--doux);max-width:30ch}
+#mode{position:absolute;left:0;right:0;bottom:calc(var(--bas) + 73px);min-height:44px;background:var(--beige);border-top:1px solid var(--sable);display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:14px}
+.demo .vue{padding-bottom:calc(var(--bas) + 146px)}.demo .vue.liste-ouverte{padding-bottom:calc(var(--bas) + 216px)}.demo #barre{bottom:calc(var(--bas) + 128px)}
+.demo #dit{bottom:calc(var(--bas) + 200px)}

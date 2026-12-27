@@ -1,6 +1,5 @@
-// Données de la maquette : tous les vins ci-dessous sont fictifs (sauf les deux références).
-// Le futur fichier JSON d'analyse aura la même forme.
-window.DONNEES = {
+// Mode exemples : tous les vins ci-dessous sont fictifs.
+window.EXEMPLES = {
   analyse: { date: '27 décembre 2026', source: 'Vente d’exemple' },
   // gout : 0 à 100
   vins: {
@@ -18,11 +17,6 @@ window.DONNEES = {
     { vin: 'epures', lot: 6, prix: 41.40 }, { vin: 'canevas', lot: 6, prix: 77.40 },
     { vin: 'trait', lot: 6, prix: 35.40 }
   ],
-  references: [
-    { nom: 'Château Le Maine', mil: 2020, app: 'Saint-Émilion Grand Cru', cepages: 'Assemblage du 2020 à vérifier', texte: 'Fiche à compléter : je n’ai pas trouvé de description fiable de ce millésime.', gout: { tanins: 66, rondeur: 80, structure: 72, fruit: 70, boise: 54 } },
-    { nom: 'Fleur de Pédesclaux', mil: 2022, app: 'Pauillac', cepages: 'Merlot, cabernet sauvignon, petit verdot', texte: 'Fruits noirs et épices, tanins fins selon un caviste, fermes selon un autre.', gout: { tanins: 74, rondeur: 66, structure: 80, fruit: 70, boise: 58 } }
-  ],
-  criteres: { rouge: true, lots: [3, 6], prixMax: 10 },
   etat: {
     liste: ['croquis'],
     attente: [],

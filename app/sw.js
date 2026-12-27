@@ -1,6 +1,6 @@
 // Permet d'ouvrir l'application sans connexion. Changer VERSION à chaque publication.
-const VERSION = 'macave-0.1.0';
-const CODE = ['./', 'manifest.webmanifest', 'interface/style.css', 'interface/lancement.js', 'interface/interface.js', 'logique/regles.js', 'donnees/exemples.js'];
+const VERSION = 'macave-0.2.0';
+const CODE = ['./', 'manifest.webmanifest', 'interface/style.css', 'interface/lancement.js', 'interface/interface.js', 'logique/regles.js', 'donnees/reglages.js', 'donnees/exemples.js', 'donnees/sauvegarde.js'];
 const IMAGES = [
   'icones/icone-180.png',
   'icones/icone-192.png',

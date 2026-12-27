@@ -1,0 +1,47 @@
+// Lecture, enregistrement, export et restauration des données personnelles.
+// Tout reste dans le navigateur du téléphone ; rien n'est envoyé.
+window.SAUVEGARDE = (() => {
+  const FORMAT = 'ma-cave', VERSION = 1, PLACES = 30;
+  const COULEURS = ['Rouge', 'Blanc', 'Rosé', 'Effervescent'];
+  const vide = criteres => ({ vins: {}, cave: Array(PLACES).fill(null), attente: [], prix: {}, notes: [], histo: [], liste: [], criteres: JSON.parse(JSON.stringify(criteres)), exporte: null });
+  const texte = (x, max = 120) => typeof x === 'string' ? x.slice(0, max) : '';
+  const nombre = (x, min, max) => typeof x === 'number' && isFinite(x) && x >= min && x <= max ? x : null;
+  const date = x => /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null;
+  const liste = x => Array.isArray(x) ? x : [];
+  const objet = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+  const vin = x => {
+    const v = objet(x), mil = nombre(v.mil, 1900, 2100), nom = texte(v.nom).trim(); if (!nom || !mil) return null;
+    const g = Array.isArray(v.garde) ? v.garde.map(y => nombre(y, 1900, 2200)) : [], go = objet(v.gout), axes = ['tanins', 'rondeur', 'structure', 'fruit', 'boise'].map(k => [k, nombre(go[k], 0, 100)]);
+    const r = { nom, mil, app: texte(v.app) || 'Appellation non précisée', region: texte(v.region) || 'Non précisée', couleur: COULEURS.includes(v.couleur) ? v.couleur : 'Rouge', note: nombre(v.note, 0, 5), avis: nombre(v.avis, 0, 1e9) || 0, cuvee: nombre(v.cuvee, 0, 5), avisCuvee: nombre(v.avisCuvee, 0, 1e9) || 0 };
+    if (g[0] && g[2] && g[0] <= g[2]) r.garde = [g[0], g[1], g[2]];
+    if (axes.every(a => a[1] !== null)) r.gout = Object.fromEntries(axes);
+    r.cepages = liste(v.cepages).filter(c => Array.isArray(c) && texte(c[0])).map(c => [texte(c[0], 60), nombre(c[1], 0, 100) || 0]);
+    r.aromes = liste(v.aromes).map(a => texte(a, 60)).filter(Boolean);
+    return r;
+  };
+  // Ne garde que des données bien formées : un fichier abîmé ne doit pas casser l'application.
+  const nettoie = (brut, criteres) => {
+    const b = objet(brut), e = vide(criteres), ok = id => typeof id === 'string' && Object.hasOwn(e.vins, id);
+    for (const [id, x] of Object.entries(objet(b.vins))) { const v = /^[A-Za-z][\w-]{0,60}$/.test(id) && vin(x); if (v) e.vins[id] = v; }
+    liste(b.cave).slice(0, PLACES).forEach((id, i) => { if (ok(id)) e.cave[i] = id; });
+    e.attente = liste(b.attente).filter(ok);
+    for (const [id, p] of Object.entries(objet(b.prix))) if (ok(id) && nombre(p, 0, 1e6) !== null) e.prix[id] = p;
+    e.notes = liste(b.notes).filter(n => n && ok(n.vin) && [1, 2, 3, 4, 5].includes(n.note) && date(n.date)).map(n => ({ vin: n.vin, note: n.note, texte: texte(n.texte, 2000), date: n.date }));
+    e.histo = liste(b.histo).filter(h => h && ok(h.vin) && ['achat', 'ajout', 'degustation', 'correction'].includes(h.t) && nombre(h.n, 1, 1000) && date(h.date)).map(h => ({ t: h.t, vin: h.vin, n: h.n, date: h.date }));
+    const c = objet(b.criteres), lots = liste(c.lots).filter(n => n === 3 || n === 6);
+    if (typeof c.rouge === 'boolean') e.criteres.rouge = c.rouge;
+    if (lots.length) e.criteres.lots = lots;
+    if (nombre(c.prixMax, 1, 1000)) e.criteres.prixMax = c.prixMax;
+    e.exporte = date(b.exporte);
+    return e;
+  };
+  const enFichier = (etat, jour) => JSON.stringify({ format: FORMAT, version: VERSION, date: jour, donnees: etat }, null, 2);
+  const depuisFichier = (contenu, criteres) => {
+    let f; try { f = JSON.parse(contenu); } catch { throw new Error('Ce fichier n’est pas une sauvegarde lisible.'); }
+    if (!f || f.format !== FORMAT) throw new Error('Ce fichier n’est pas une sauvegarde de Ma Cave.');
+    if (!(f.version <= VERSION)) throw new Error('Cette sauvegarde vient d’une version plus récente de l’application.');
+    return { date: date(f.date), etat: nettoie(f.donnees, criteres) };
+  };
+  const bouteilles = e => [...e.cave, ...e.attente].filter(Boolean).length;
+  return { vide, nettoie, enFichier, depuisFichier, bouteilles };
+})();
