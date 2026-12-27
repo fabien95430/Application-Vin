@@ -25,7 +25,7 @@ test('la caméra est de face : la vue est symétrique et l’ouverture élargit 
  const c=M.marge[0]+M.centre;
  for(let r=0;r<5;r++)for(const o of [0,1]){const a=F(M,r,-315,0,0,o),b=F(M,r,315,0,0,o);assert.ok(Math.abs(a[0]+b[0]-2*c)<1e-9);assert.equal(a[1],b[1]);}
  const l=o=>F(M,1,315,0,0,o)[0]-F(M,1,-315,0,0,o)[0];
- assert.ok(l(1)/l(0)>1.1&&l(1)/l(0)<1.18);
+ assert.ok(l(1)/l(0)>1.07&&l(1)/l(0)<1.18);
 });
 test('le fond des bouteilles se voit clayette rentrée, et la clayette du dessous reste lisible',()=>{
  for(let r=0;r<5;r++){
@@ -43,7 +43,7 @@ test('la rangée sous une clayette ouverte montre des bouteilles presque entièr
 test('les bouteilles gardent leur forme : peu de fuite vers le fond et presque pas d’inclinaison sur les côtés',()=>{
  for(const o of [0,1]){
   const devant=F(M,2,C.abscisse(M,5),M.capsule,M.axe,o),fond=F(M,2,C.abscisse(M,5),M.capsule+M.longueur,M.axe,o);
-  assert.ok(fond[2]/devant[2]>.87,'fuite');assert.ok(devant[0]-fond[0]<.35*M.pas,'inclinaison');
+  assert.ok(fond[2]/devant[2]>.87,'fuite');assert.ok(devant[0]-fond[0]<.25*M.pas,'inclinaison');
  }
 });
 test('le verre reste visible entre l’étiquette et le fond, clayette rentrée ou ouverte',()=>{
