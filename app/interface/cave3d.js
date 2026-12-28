@@ -73,13 +73,14 @@ window.CAVE3D = (() => {
     return places[vide] ? emplacements(m).find(e => e.niveau === r && !places[e.place])?.place ?? -1 : vide;
   }
 
-  // Ce que le doigt désigne dans la zone de la clayette r : une bouteille, sinon une clayette. Une place vide compte pour sa clayette.
+  // Ce que le doigt désigne dans la zone de la clayette r. Une bouteille ne répond que si sa clayette est entièrement sortie
+  // (le bas du meuble, fixe, répond toujours) ; sinon le toucher compte pour la clayette. Une place vide aussi.
   // « ouvert » est la clayette sortie (-1 sinon). Un peu d'espace sous chaque planche lui appartient, pour la toucher facilement.
   function designe(m, r, ouvert, px, py, ouv, places) {
     const rien = { place: -1, clayette: -1 }, dedans = n => px >= projette(m, n, -m.planche[0] / 2, 0, 0, ouv[n])[0] && px <= projette(m, n, m.planche[0] / 2, 0, 0, ouv[n])[0];
     if (r < 0 || !dedans(r)) return rien;
     const planche = r === m.fixe ? Infinity : projette(m, r, 0, 0, 0, ouv[r])[1] - 4, i = py < planche ? placeTouchee(m, r, px, py, ouv[r], places) : -1;
-    if (i >= 0 && places[i]) return { place: i, clayette: r };
+    if (i >= 0 && places[i]) return r === m.fixe || r === ouvert && ouv[r] === 1 ? { place: i, clayette: r } : r === ouvert ? rien : { place: -1, clayette: r };
     if (r && r !== ouvert && py < projette(m, r - 1, 0, 0, -m.planche[1], ouv[r - 1])[1] + 34) return { place: -1, clayette: r - 1 };
     return { place: -1, clayette: r };
   }
@@ -326,7 +327,7 @@ window.CAVE3D = (() => {
     let {porte,ouv}=animation.etat(); row=animation.etat().row;
     const atlas = document.createElement('canvas'); atlas.width = AW; atlas.height = atlasHaut(m); const pinceau = atlas.getContext('2d');
     const etat = () => { for (let r = 0; r < N; r++) { boutons[r].setAttribute('aria-pressed', String(r === row)); acces?.children[r]?.setAttribute('aria-pressed', String(r === row)); } opts.onShelf?.(row); };
-    // Clayette rentrée : une bouteille ouvre sa fiche, le reste de la rangée sort la clayette. Sortie : la planche ou une place vide la rentre.
+    // Clayette rentrée : toute la rangée la sort. Sortie : une bouteille ouvre sa fiche, la planche ou une place vide la rentre.
     // Le haut d'une zone suit la planche du dessus, pour ne pas prendre les touches des bouteilles sorties.
     const situe = () => { const libre=porte===1; for (let r = 0; r < N; r++) { const o = ouv[r], L = m.planche[0] / 2, a = projette(m, r, -L, 0, 0, o), b = projette(m, r, L, 0, -m.planche[1], o), dessus = r ? projette(m, r - 1, 0, 0, -m.planche[1], ouv[r - 1])[1] : m.marge[1] + m.plafond, haut = r === row ? a[1] - 4 : dessus + 2, bas = r === row ? b[1] + 22 : b[1] + 8, s = boutons[r].style;
       s.left = 100 * a[0] / m.width + '%'; s.width = 100 * (b[0] - a[0]) / m.width + '%'; s.top = 100 * haut / m.height + '%'; s.height = 100 * Math.max(0, bas - haut) / m.height + '%'; boutons[r].disabled=!libre; s.pointerEvents=libre?'auto':'none'; if(acces?.children[r])acces.children[r].disabled=!libre; }
@@ -339,7 +340,7 @@ window.CAVE3D = (() => {
     const anime=()=>{if(image1)cancelAnimationFrame(image1);image1=0;if(visible&&rendu&&animation.actif())image1=requestAnimationFrame(pas);};
     const choose=r=>{if(r<0||r>=N)return;row=row===r?-1:r;animation.choisir(row);etat();situe();anime();};
     const close=()=>{if(row>=0)choose(row);};
-    // Une bouteille ouvre sa fiche, clayette rentrée ou sortie ; tout le reste de la clayette la sort ou la rentre.
+    // Clayette rentrée : la toucher la sort. Clayette sortie : une bouteille ouvre sa fiche, le reste la rentre.
     const touche = (e, r) => { if (porte !== 1) return; const q = canvas.getBoundingClientRect(), d = designe(m, r, row, (e.clientX - q.left) * m.width / q.width, (e.clientY - q.top) * m.height / q.height, ouv, places);
       if (d.place >= 0) opts.onSlot?.(d.place); else if (d.clayette >= 0) choose(d.clayette); };
     const toggle=()=>{animation.bascule();row=animation.etat().row;etat();situe();anime();};
