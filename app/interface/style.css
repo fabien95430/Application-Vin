@@ -52,7 +52,7 @@ nav svg{width:25px;height:25px;fill:transparent;stroke:currentColor;stroke-width
 .clavier .case:focus-visible{outline-offset:-4px;border-radius:12px}.meuble.filtre .case:not(.ok) img{opacity:.22}.case img{transition:opacity .25s}
 /* LS117BLACK : meuble de l'image validée, clayettes et bouteilles en volume par-dessus. */
 .cave3d{margin-top:5px}.cave3d [hidden]{display:none!important}.cave3d-inventaire{color:var(--doux);font-size:13px;margin-top:3px}
-.cave3d-scene{position:relative;margin:0 -16px;background:var(--ivoire);aspect-ratio:1120/1745;isolation:isolate;overflow:visible}
+.cave3d-scene{position:relative;margin:0 -16px;background:var(--ivoire);aspect-ratio:1120/2125;isolation:isolate;overflow:visible}
 .cave3d-scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}.cave3d-base{position:absolute;left:8.75%;top:.2292%;width:80.8036%;height:auto;display:block;pointer-events:none}
 .cave3d-hits{position:absolute;inset:0;pointer-events:none}.cave3d-hit{position:absolute;pointer-events:auto;border-radius:12px;background:transparent;touch-action:manipulation}
 .cave3d-hit[aria-pressed=true]{z-index:2}.cave3d-hit:active{background:#ffffff08}

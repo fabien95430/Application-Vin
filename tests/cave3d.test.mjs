@@ -55,7 +55,7 @@ test('toucher une bouteille ouverte la désigne, la planche non',()=>{
 });
 test('toucher un creux désigne toujours une place libre de ce niveau',()=>{
  const p=pleine.map((s,i)=>i===0||i===2?null:s),vu=C.disposition(M,p);let n=0;
- for(const e of L)if(e.niveau===0&&vu[e.place]<0){const q=F(M,0,e.x,M.capsule+M.longueur*.5,e.z,1),i=C.placeTouchee(M,0,q[0],q[1],1,p);assert.ok([0,2].includes(i));n++;}
+ for(const e of L)if(e.niveau===0&&vu[e.place]<0){const q=F(M,0,e.x,M.capsule+M.longueur*.8,e.z,1),i=C.placeTouchee(M,0,q[0],q[1],1,p);assert.ok([0,2].includes(i));n++;}
  assert.equal(n,2);
 });
 test('les volumes sont complets et leurs normales unitaires',()=>{
