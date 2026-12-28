@@ -117,7 +117,7 @@ function cave() {
   };
   if(window.CAVE3D&&window.CAVEMODELE){
     const slots=E.cave.map(id=>id?{couleur:vins[id].couleur,actif:!filtre||phaseDe(id)===filtre,etiquette:etiquette(id,vins[id])}:null);
-    sceneCave=window.CAVE3D.mount(host,slots,{initial:clayette,reprise:reprisePorte,onShelf:afficheClayette,onSlot:i=>{const id=E.cave[i];if(id)fiche(id);else formulaire(i);}});
+    sceneCave=window.CAVE3D.mount(host,slots,{initial:clayette,reprise:reprisePorte,onShelf:afficheClayette,onSlot:i=>{const id=E.cave[i];if(id)fiche(id);}});
     montreCave();
   } else host.querySelector('.cave3d-scene').hidden=true;
   neufs = [];

@@ -167,3 +167,13 @@ test('caisson fixe et quatre textures de porte mis en cache hors connexion',()=>
  const sw=readFileSync(new URL('sw.js',racine),'utf8');
  for(const n of ['caisson-fixe','porte-face','porte-reflet','porte-interieur','porte-tranche']){const f='interface/img/cave3d/'+n+'.webp';assert.ok(existsSync(new URL(f,racine)),f);assert.ok(sw.includes("'"+f+"'"),f);}
 });
+test('toucher : une bouteille se désigne clayette rentrée ou sortie, le reste désigne la clayette, jamais une place libre',()=>{
+ const pleine=Array(58).fill({couleur:'Rouge'}),vide=Array(58).fill(null),zero=[0,0,0,0,0,0];
+ for(const e of C.emplacements(M)){const p=F(M,e.niveau,e.x,M.capsule,e.z,0);
+  assert.equal(C.designe(M,e.niveau,-1,p[0],p[1],zero,pleine).place,e.place);
+  const d=C.designe(M,e.niveau,-1,p[0],p[1],zero,vide);assert.equal(d.place,-1);assert.equal(d.clayette,e.niveau);}
+ for(const r of [0,1,2,3,4]){const ouv=zero.map((_,i)=>i===r?1:0);
+  for(const [ouvert,o] of [[-1,zero],[r,ouv]]){const p=F(M,r,0,0,-M.planche[1]/2,o[r]);assert.deepEqual(net(C.designe(M,r,ouvert,p[0],p[1],o,pleine)),{place:-1,clayette:r});}
+  // Juste sous la planche : toujours cette clayette, si aucune bouteille n'est là.
+  const q=F(M,r,0,0,-M.planche[1],0);assert.equal(C.designe(M,r+1,-1,q[0],q[1]+15,zero,vide).clayette,r);}
+});
