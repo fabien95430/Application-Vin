@@ -8,7 +8,7 @@ h1,h2,h3,.did{font-family:'Bodoni Moda','Didot','Bodoni 72',serif;font-weight:40
 p{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit;touch-action:manipulation}
 /* Aucun contour au toucher : seul un vrai clavier (touche Tab) fait apparaître le repère. */
 :focus,:focus-visible{outline:0}.clavier :focus-visible:not(dialog){outline:2px solid var(--or);outline-offset:3px}
-#app{position:relative;height:var(--ecran,100%);max-width:440px;margin:auto;background:var(--ivoire);overflow:hidden}
+#app{position:relative;height:var(--ecran,100%);max-width:440px;margin:auto;background:var(--ivoire);overflow:hidden;overflow:clip}
 @media(min-width:560px) and (min-height:700px){#app{height:min(100%,894px);top:50%;transform:translateY(-50%);border-radius:44px}}
 .vue{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--haut) + 22px) 20px calc(var(--nav) + 26px);opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s .28s;scrollbar-width:none}
 .vue::-webkit-scrollbar{display:none}.vue.on{opacity:1;visibility:visible;transition:opacity .28s ease}
@@ -65,7 +65,7 @@ nav svg{width:25px;height:25px;fill:transparent;stroke:currentColor;stroke-width
 .puce{flex:none;min-height:44px;padding:0 16px;border-radius:22px;box-shadow:inset 0 0 0 1px var(--sable);font-size:14px}.puce[aria-pressed=true]{background:var(--vin);color:#fbf5ea;box-shadow:none}
 /* fiche */
 dialog{position:absolute;inset:auto 0 0;z-index:4;border:0;padding:0;margin:0;width:100%;max-width:440px;height:min(680px,calc(100% - var(--haut) - 12px));max-height:none;outline:0;background:var(--ivoire);color:var(--encre);border-radius:28px 28px 0 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
-dialog[open]{animation:monte .38s cubic-bezier(.2,.8,.2,1)}#voile{position:absolute;inset:0;z-index:3;background:rgba(38,14,10,.46);opacity:0;visibility:hidden;cursor:pointer;transition:opacity .3s,visibility 0s .3s}dialog[open]+#voile{opacity:1;visibility:visible;transition:opacity .3s}@keyframes monte{from{transform:translateY(100%)}}
+#voile{position:absolute;inset:0;z-index:3;background:rgba(38,14,10,.46);opacity:0;visibility:hidden;pointer-events:none;cursor:pointer;transition:opacity .3s,visibility 0s .3s}dialog[open]+#voile{pointer-events:auto;opacity:1;visibility:visible;transition:opacity .3s}
 .int{min-height:100%;display:flex;flex-direction:column;padding:20px 20px calc(var(--bas) + 20px)}.int>.lien{align-self:center}.pousse{flex:1 0 20px}
 .ferme{position:sticky;top:8px;z-index:2;width:44px;height:44px;margin:8px 8px -52px auto;border-radius:50%;background:var(--ivoire);display:grid;place-items:center}.ferme svg{width:18px;stroke:var(--encre);stroke-width:1.3;fill:none}
 .refhaut{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;align-items:center;padding-right:30px}.refhaut .b{width:92px;filter:drop-shadow(0 10px 8px rgba(66,32,16,.28))}.refhaut h2{font-size:23px}

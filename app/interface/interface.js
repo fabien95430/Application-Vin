@@ -117,7 +117,7 @@ function cave() {
   };
   if(window.CAVE3D&&window.CAVEMODELE){
     const slots=E.cave.map(id=>id?{couleur:vins[id].couleur,actif:!filtre||phaseDe(id)===filtre,etiquette:etiquette(id,vins[id])}:null);
-    sceneCave=window.CAVE3D.mount(host,slots,{initial:clayette,reprise:reprisePorte,onShelf:afficheClayette,onSlot:i=>{const id=E.cave[i];if(id)fiche(id);else formulaire(i);}});
+    sceneCave=window.CAVE3D.mount(host,slots,{initial:clayette,reprise:reprisePorte,onShelf:afficheClayette,onSlot:i=>{const id=E.cave[i];if(id)fiche(id);}});
     montreCave();
   } else host.querySelector('.cave3d-scene').hidden=true;
   neufs = [];
@@ -172,8 +172,14 @@ const X = '<button class="ferme" data-a="fermer" aria-label="Fermer"><svg viewBo
 // Popup non modal : son voile est dans l'application, seul moyen de couvrir aussi la zone de l'heure sur iPhone.
 const FOND = ['main', '#barre', 'nav'];
 let retour = null; // élément à reprendre au clavier après la fermeture
-const montre = () => { if (!dlg.open) { retour = document.activeElement; dlg.show(); } FOND.forEach(q => { $(q).inert = true; }); dlg.focus({ preventScroll: true }); dlg.scrollTop = 0; };
-dlg.addEventListener('close', () => { if (dlg.open) return; FOND.forEach(q => { $(q).inert = false; }); if (retour?.isConnected) retour.focus({ preventScroll: true }); });
+// La fiche glisse depuis le bas, puis prend le focus une fois en place. Lui donner le focus plus tôt (ce que fait « show ») obligerait
+// le navigateur à faire défiler l'écran pour aller la chercher : tout monterait, puis redescendrait.
+let arrivee = 0;
+const pose = () => { clearTimeout(arrivee); arrivee = 0; dlg.style.transition = ''; if (dlg.open && !dlg.contains(document.activeElement)) dlg.focus({ preventScroll: true }); };
+const montre = () => { const neuve = !dlg.open; if (neuve) { retour = document.activeElement; retour?.blur?.(); dlg.style.transition = 'none'; dlg.style.transform = 'translateY(100%)'; dlg.setAttribute('open', ''); }
+  FOND.forEach(q => { $(q).inert = true; }); dlg.scrollTop = 0;
+  if (neuve) { dlg.getBoundingClientRect(); dlg.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1)'; dlg.style.transform = ''; arrivee = setTimeout(pose, 420); } else if (!arrivee) dlg.focus({ preventScroll: true }); };
+dlg.addEventListener('close', () => { if (dlg.open) return; clearTimeout(arrivee); arrivee = 0; FOND.forEach(q => { $(q).inert = false; }); if (retour?.isConnected) retour.focus({ preventScroll: true }); });
 const ouvre = h => { dlg.classList.remove('fixe'); dlg.innerHTML = X + `<div class="int">${h}</div>`;
   // Popups de même hauteur : les actions se placent en bas.
   const bas = [...dlg.lastChild.children].find(e => e.matches('.btn.large') || e.querySelector(':scope > .btn.large') && e.tagName === 'DIV');

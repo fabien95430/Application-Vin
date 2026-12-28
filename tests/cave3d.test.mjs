@@ -167,3 +167,16 @@ test('caisson fixe et quatre textures de porte mis en cache hors connexion',()=>
  const sw=readFileSync(new URL('sw.js',racine),'utf8');
  for(const n of ['caisson-fixe','porte-face','porte-reflet','porte-interieur','porte-tranche']){const f='interface/img/cave3d/'+n+'.webp';assert.ok(existsSync(new URL(f,racine)),f);assert.ok(sw.includes("'"+f+"'"),f);}
 });
+test('toucher : la fiche ne s’ouvre que clayette sortie, jamais d’ajout sur une place libre',()=>{
+ const pleine=Array(58).fill({couleur:'Rouge'}),vide=Array(58).fill(null),zero=[0,0,0,0,0,0],rien={place:-1,clayette:-1};
+ for(const e of C.emplacements(M)){const r=e.niveau,fixe=r===M.fixe,p=F(M,r,e.x,M.capsule,e.z,0);
+  assert.deepEqual(net(C.designe(M,r,-1,p[0],p[1],zero,pleine)),{place:fixe?e.place:-1,clayette:r});
+  assert.deepEqual(net(C.designe(M,r,-1,p[0],p[1],zero,vide)),{place:-1,clayette:r});
+  if(fixe)continue;
+  for(const o of [.5,1]){const ouv=zero.map((_,i)=>i===r?o:0),q=F(M,r,e.x,M.capsule,e.z,o),d=net(C.designe(M,r,r,q[0],q[1],ouv,pleine));
+   assert.deepEqual(d,o===1?{place:e.place,clayette:r}:rien);}}
+ for(const r of [0,1,2,3,4]){const ouv=zero.map((_,i)=>i===r?1:0);
+  for(const [ouvert,o] of [[-1,zero],[r,ouv]]){const p=F(M,r,0,0,-M.planche[1]/2,o[r]);assert.deepEqual(net(C.designe(M,r,ouvert,p[0],p[1],o,pleine)),{place:-1,clayette:r});}
+  // Juste sous la planche : toujours cette clayette, si aucune bouteille n'est là.
+  const q=F(M,r,0,0,-M.planche[1],0);assert.equal(C.designe(M,r+1,-1,q[0],q[1]+15,zero,vide).clayette,r);}
+});
