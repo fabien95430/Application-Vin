@@ -76,3 +76,9 @@ test('une clayette ouverte avance sans que sa pile croise la planche du dessus',
  for(const e of L)if(e.niveau&&e.niveau!==M.fixe){const bas=F(M,e.niveau-1,0,0,-M.planche[1],0)[1];
   for(const t of [0,.25,.5,.75,1])assert.ok(F(M,e.niveau,e.x,M.capsule,e.z+M.rayon,t)[1]>bas,`place ${e.place+1}`);}
 });
+test('toutes les bouteilles rentrées ont la même taille et montrent la même longueur',()=>{
+ const vus=L.map(e=>{const a=F(M,e.niveau,e.x,M.capsule,e.z,0),b=F(M,e.niveau,e.x,M.capsule+M.longueur,e.z,0);return [a[1]-b[1],a[2],b[2]].map(v=>v.toFixed(6)).join();});
+ assert.equal(new Set(vus).size,1);
+ const libre=M.planches.map((p,r)=>p-Math.max(...L.filter(e=>e.niveau===r).map(e=>e.z))-M.rayon-(r?M.planches[r-1]+M.planche[1]:M.plafond));
+ assert.ok(Math.max(...libre)-Math.min(...libre)<=4,libre.join());
+});
