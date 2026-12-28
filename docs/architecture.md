@@ -19,7 +19,7 @@ L'application est publiée par GitHub Pages depuis `main`, comme Mes Courses : h
 ## Données personnelles
 
 - La cave, les notes et l'historique sont enregistrés dans le navigateur de l'iPhone (`localStorage`, clé `macave-1`).
-- La cave a 58 places : 12 empilées (5, 4, 3) sur chacune des quatre clayettes du haut, 5 sur la cinquième, 5 en bas du meuble. Une cave de 30 places (version 1) est convertie à la lecture, chaque bouteille gardant sa clayette ; l'original reste sous la clé `macave-1-30-places`.
+- La cave a 58 places : 12 empilées (6, 5, 1) sur chacune des quatre clayettes du haut, 5 sur la cinquième, 5 en bas du meuble. Une cave de 30 places (version 1) est convertie à la lecture, chaque bouteille gardant sa clayette ; l'original reste sous la clé `macave-1-30-places`.
 - Une bouteille empilée sans appui est dessinée plus bas, dans le creux ; sa place enregistrée ne change pas.
 - « Enregistrer une copie » produit un fichier JSON avec un numéro de version. « Restaurer une copie » vérifie le fichier et demande confirmation avant de remplacer la cave.
 - Le mode exemples utilise des vins fictifs et n'enregistre rien.

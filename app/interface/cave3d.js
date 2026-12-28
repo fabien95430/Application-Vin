@@ -12,12 +12,30 @@ window.CAVE3D = (() => {
   };
   const couleur = c => TEINTES[c] ? c : 'Rouge';
   const cible = (m, row) => m.planches.map((_, r) => r === row ? 1 : 0);
-  // Toutes les places, numérotées niveau par niveau et de bas en haut. Une rangée haute repose sur deux bouteilles de la rangée du dessous.
-  const emplacements = m => { if (m.emplacements) return m.emplacements; const l = [];
-    m.rangs.forEach((rangs, niveau) => { let sous = 0; rangs.forEach((n, etage) => { const debut = l.length;
-      for (let k = 0; k < n; k++) l.push({ place: l.length, niveau, etage, x: (k - (n - 1) / 2) * m.pas, z: m.axe + etage * m.etage, appuis: etage ? [sous + k, sous + k + 1] : [] });
-      sous = debut; }); });
-    return m.emplacements = l; };
+  // Onze intervalles fixes entre douze tiges fines ; les rails extérieurs sont distincts.
+  const tiges = m => Array.from({ length: 12 }, (_, i) =>
+    -m.planche[0] / 2 + m.retraitGrille + i * (m.planche[0] - 2 * m.retraitGrille) / 11);
+  // Positions réelles au milieu des intervalles. Six dessous (colonnes impaires),
+  // cinq en quinconce, puis une au-dessus de deux appuis centraux.
+  // Les deux niveaux bas portent cinq bouteilles centrées (colonnes paires).
+  const emplacements = m => {
+    if (m.emplacements) return m.emplacements;
+    const l = [], barres = tiges(m), centre = i => (barres[i] + barres[i + 1]) / 2;
+    m.rangs.forEach((rangs, niveau) => {
+      let sous = 0;
+      rangs.forEach((n, etage) => {
+        const debut = l.length;
+        for (let k = 0; k < n; k++) {
+          const support = etage === 2 ? 1 : k;
+          const appuis = etage ? [sous + support, sous + support + 1] : [];
+          const x = etage ? (l[appuis[0]].x + l[appuis[1]].x) / 2 : centre(2 * k + (n === 5 ? 1 : 0));
+          l.push({ place: l.length, niveau, etage, x, z: m.axe + etage * m.etage, appuis });
+        }
+        sous = debut;
+      });
+    });
+    return m.emplacements = l;
+  };
   // Où chaque bouteille est montrée : sans appui, elle descend dans le creux, comme dans une vraie pile. L'inventaire ne change pas.
   function disposition(m, places) {
     const l = emplacements(m), vu = l.map(e => places[e.place] ? e.place : -1);
@@ -96,7 +114,7 @@ window.CAVE3D = (() => {
     bloc('clayette', () => {
       g.boite(-L / 2, L / 2, 0, E, -H, 0, BOIS, true);
       g.boite(-L / 2 + 8, L / 2 - 8, E, 400, -14, -9, NOIR);
-      for (let i = 0; i <= 12; i++) { const x = -L / 2 + 16 + i * (L - 32) / 12; g.boite(x - 1.6, x + 1.6, E, 396, -9, -5.5, METAL); }
+      for (const x of tiges(m)) { g.boite(x - 1.6, x + 1.6, E, 396, -9, -5.5, METAL); }
       for (const s of [-1, 1]) { const x = s * (L / 2 - 2); g.boite(x - 3, x + 3, 6, 398, -12, 14, METAL); g.boite(x - 4.5, x + 4.5, 4, 26, -16, 26, METAL); }
     });
     for (const [nom, c] of Object.entries(CORPS)) bloc(nom, () => {
@@ -230,5 +248,5 @@ window.CAVE3D = (() => {
     secours.hidden = true; scene.hidden = false; situe(); etat();
     return { close, choose, dispose() { fini = true; vue?.disconnect(); if (image1) cancelAnimationFrame(image1); rendu?.libere(); rendu = null; }, visible(v) { visible = v; if (!v && image1) { cancelAnimationFrame(image1); image1 = 0; } if (v) { taille(); if (rendu && ouv.some((p, r) => Math.abs(p - vers[r]) > .001)) anime(); } } };
   }
-  return { mount, objets, projette, placeTouchee, volumes, cible, emplacements, disposition };
+  return { mount, objets, projette, placeTouchee, volumes, cible, emplacements, disposition, tiges };
 })();
