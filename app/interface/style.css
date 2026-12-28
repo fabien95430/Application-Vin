@@ -1,4 +1,4 @@
-:root{color-scheme:light;--ivoire:#f7f1e6;--beige:#eadfcb;--sable:#ddceb3;--encre:#2a1813;--doux:#6b574b;--vin:#5a1120;--vin2:#430a16;--or:#b08a42;--orf:#775920;--bas:env(safe-area-inset-bottom,0px);--haut:env(safe-area-inset-top,0px);--sol:max(14px,calc(var(--bas) - 10px));--nav:calc(var(--sol) + 66px)}
+:root{color-scheme:light;--ivoire:#f7f1e6;--beige:#eadfcb;--sable:#ddceb3;--encre:#2a1813;--doux:#6b574b;--vin:#5a1120;--vin2:#430a16;--or:#b08a42;--orf:#775920;--bas:env(safe-area-inset-bottom,0px);--haut:env(safe-area-inset-top,0px);--sol:max(14px,calc(var(--bas) - 10px));--nav:calc(var(--sol) + 54px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#e9dcc6}
 /* iOS peint la zone de l'heure avec la couleur du document : elle suit l'écran affiché */
@@ -38,11 +38,12 @@ p{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor
 #barre{position:absolute;left:50%;translate:-50%;white-space:nowrap;bottom:calc(var(--nav) + 10px);min-height:48px;border-radius:24px;background:var(--vin);color:#fbf5ea;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 22px;box-shadow:0 10px 24px rgba(60,16,16,.28);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s;font-size:15px}
 #barre b{font-weight:500}#barre.off{transform:translateY(30px);opacity:0;pointer-events:none;visibility:hidden}
 /* Barre d'onglets : capsule de verre flottante, le contenu défile dessous */
-nav{position:absolute;left:18px;right:18px;bottom:var(--sol);height:66px;padding:5px;display:grid;grid-template-columns:repeat(4,1fr);border-radius:33px;z-index:1;background:rgba(252,248,240,.78);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 10px 30px rgba(66,32,16,.2),0 1px 3px rgba(66,32,16,.12),inset 0 0 0 .5px rgba(255,255,255,.9),inset 0 1px 1px rgba(255,255,255,.9)}
+nav{position:absolute;left:18px;right:18px;bottom:var(--sol);height:54px;padding:0 8px;display:grid;grid-template-columns:repeat(4,1fr);border-radius:27px;z-index:1;background:rgba(252,248,240,.8);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);box-shadow:0 6px 20px rgba(66,32,16,.1),inset 0 0 0 1px rgba(221,206,179,.7)}
 #app::after{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav) + 6px);pointer-events:none;background:linear-gradient(rgba(247,241,230,0),rgba(247,241,230,.94) 78%)}
-nav::before{content:'';position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/4);border-radius:28px;background:rgba(90,17,32,.1);box-shadow:inset 0 0 0 .5px rgba(90,17,32,.12);transform:translateX(calc(var(--onglet,0)*100%));transition:transform .45s cubic-bezier(.3,1.35,.5,1)}
-nav button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;line-height:1.2;color:#5c483c;border-radius:28px;transition:color .25s,transform .2s}nav button:active{transform:scale(.94)}
-nav svg{width:25px;height:25px;fill:transparent;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:fill .25s}nav [aria-current=page]{color:var(--vin);font-weight:500}nav [aria-current=page] svg{fill:rgba(90,17,32,.2)}
+/* L'onglet ouvert est souligné d'un trait doré qui glisse, comme les filtres de la cave. */
+nav::before{content:'';position:absolute;left:8px;bottom:5px;width:calc((100% - 16px)/4);height:1px;background:linear-gradient(var(--or),var(--or)) center/22px 100% no-repeat;transform:translateX(calc(var(--onglet,0)*100%));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+nav button{position:relative;display:grid;justify-items:center;align-content:center;gap:1px;padding-bottom:2px;font-size:11.5px;line-height:1.25;color:var(--doux);transition:color .25s,opacity .2s}nav button:active{opacity:.5}
+nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}nav [aria-current=page]{color:var(--vin)}
 @media(prefers-reduced-transparency:reduce){nav{background:#fcf8f0;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* cave */
 .meuble{margin:16px 0 0;padding:4px 12px 16px;border-radius:14px;background:#17120f}.meuble .sous{color:#d8c6a8;margin:12px 0 4px}.etage{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:8px solid #c78f55}
