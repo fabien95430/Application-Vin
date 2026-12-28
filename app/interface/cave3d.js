@@ -1,7 +1,6 @@
 // Cave LS117BLACK : clayettes et bouteilles en volume (WebGL 2) devant le meuble de l'image validée.
 // Une clayette et ses bouteilles avancent ensemble, sans se déformer. Rien n'est envoyé hors du téléphone.
 window.CAVE3D = (() => {
-  const DUREE = 570;
   const FORMES = { Rouge: 'bordeaux', Blanc: 'bourgogne', Rosé: 'bordeaux', Effervescent: 'champagne' };
   // Verre, lumière qui traverse le verre, capsule.
   const TEINTES = {
@@ -12,12 +11,30 @@ window.CAVE3D = (() => {
   };
   const couleur = c => TEINTES[c] ? c : 'Rouge';
   const cible = (m, row) => m.planches.map((_, r) => r === row ? 1 : 0);
-  // Toutes les places, numérotées niveau par niveau et de bas en haut. Une rangée haute repose sur deux bouteilles de la rangée du dessous.
-  const emplacements = m => { if (m.emplacements) return m.emplacements; const l = [];
-    m.rangs.forEach((rangs, niveau) => { let sous = 0; rangs.forEach((n, etage) => { const debut = l.length;
-      for (let k = 0; k < n; k++) l.push({ place: l.length, niveau, etage, x: (k - (n - 1) / 2) * m.pas, z: m.axe + etage * m.etage, appuis: etage ? [sous + k, sous + k + 1] : [] });
-      sous = debut; }); });
-    return m.emplacements = l; };
+  // Onze intervalles fixes entre douze tiges fines ; les rails extérieurs sont distincts.
+  const tiges = m => Array.from({ length: 12 }, (_, i) =>
+    -m.planche[0] / 2 + m.retraitGrille + i * (m.planche[0] - 2 * m.retraitGrille) / 11);
+  // Positions réelles au milieu des intervalles. Six dessous (colonnes impaires),
+  // cinq en quinconce, puis une au-dessus de deux appuis centraux.
+  // Les deux niveaux bas portent cinq bouteilles centrées (colonnes paires).
+  const emplacements = m => {
+    if (m.emplacements) return m.emplacements;
+    const l = [], barres = tiges(m), centre = i => (barres[i] + barres[i + 1]) / 2;
+    m.rangs.forEach((rangs, niveau) => {
+      let sous = 0;
+      rangs.forEach((n, etage) => {
+        const debut = l.length;
+        for (let k = 0; k < n; k++) {
+          const support = etage === 2 ? 1 : k;
+          const appuis = etage ? [sous + support, sous + support + 1] : [];
+          const x = etage ? (l[appuis[0]].x + l[appuis[1]].x) / 2 : centre(2 * k + (n === 5 ? 1 : 0));
+          l.push({ place: l.length, niveau, etage, x, z: m.axe + etage * m.etage, appuis });
+        }
+        sous = debut;
+      });
+    });
+    return m.emplacements = l;
+  };
   // Où chaque bouteille est montrée : sans appui, elle descend dans le creux, comme dans une vraie pile. L'inventaire ne change pas.
   function disposition(m, places) {
     const l = emplacements(m), vu = l.map(e => places[e.place] ? e.place : -1);
@@ -96,7 +113,7 @@ window.CAVE3D = (() => {
     bloc('clayette', () => {
       g.boite(-L / 2, L / 2, 0, E, -H, 0, BOIS, true);
       g.boite(-L / 2 + 8, L / 2 - 8, E, 400, -14, -9, NOIR);
-      for (let i = 0; i <= 12; i++) { const x = -L / 2 + 16 + i * (L - 32) / 12; g.boite(x - 1.6, x + 1.6, E, 396, -9, -5.5, METAL); }
+      for (const x of tiges(m)) { g.boite(x - 1.6, x + 1.6, E, 396, -9, -5.5, METAL); }
       for (const s of [-1, 1]) { const x = s * (L / 2 - 2); g.boite(x - 3, x + 3, 6, 398, -12, 14, METAL); g.boite(x - 4.5, x + 4.5, 4, 26, -16, 26, METAL); }
     });
     for (const [nom, c] of Object.entries(CORPS)) bloc(nom, () => {
@@ -144,15 +161,100 @@ window.CAVE3D = (() => {
     if(M<3.5&&M>.5)c*=dessous;c*=f*(1.-ombre*smoothstep(-20.,60.,y)*.25);c+=c*vec3(.34,.17,.02)*led*smoothstep(0.,.9,N.z)*smoothstep(0.,120.,y);
     sortie=vec4(clamp(c,0.,1.)*eclat+vec3(.012,.010,.009)*(1.-eclat),1.);}`;
 
+  // Porte rigide : repère de la maquette validée (672 × 1048). Aucune image de
+  // scène complète ni variation de largeur. La projection est la même pour les
+  // quatre faces, le joint, la tranche et la poignée.
+  const PORTE = Object.freeze({ W:672,H:1048,pivot:502.2,cx:307.2,cy:553.4625,top:49.2,L:423,Ht:949.2,F:5640.39234144832,ep:22.3,angle:93.5137577937513 });
+  const souple = t => { t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t); };
+  function portePoint(pos,x,y,z=0) {
+    const p=PORTE,a=p.angle*pos*Math.PI/180,u=p.L-x,xx=p.pivot-u*Math.cos(a)+z*Math.sin(a),zz=u*Math.sin(a)+z*Math.cos(a),w=(p.F-zz)/p.F;
+    return [p.cx+(xx-p.cx)/w,p.cy+(p.top+y-p.cy)/w,w];
+  }
+  // Ordonnanceur indépendant de l'inventaire. La porte finit de s'ouvrir avant
+  // le tiroir; celui-ci rentre complètement avant que la porte se referme.
+  function mouvement(m, initial=-1, reprise=null, calme=false) {
+    let porte=reprise?.porte??0, ouv=reprise?.ouv?.slice()??cible(m,-1), ouverte=reprise?.ouverte??true, row=initial, trajet=null;
+    if(!ouverte) row=-1;
+    const eq=(a,b)=>Math.abs(a-b)<1e-6, fini=(a,b)=>a.every((v,i)=>eq(v,b[i]));
+    const bascule=()=>{ouverte=!ouverte;if(!ouverte)row=-1;trajet=null;};
+    const choisir=r=>{if(r<-1||r>=m.planches.length)return;row=r;if(r>=0)ouverte=true;trajet=null;};
+    const prochain=()=>{
+      const zero=cible(m,-1);
+      if(!ouverte) {
+        if(!fini(ouv,zero))return {type:'rack',cible:zero,duree:900};
+        if(!eq(porte,0))return {type:'porte',cible:0,duree:1400};
+        return null;
+      }
+      if(!eq(porte,1))return {type:'porte',cible:1,duree:1050};
+      const dest=cible(m,row);dest[m.fixe]=0;
+      // Une seule clayette sortie à la fois.
+      if(ouv.some((v,i)=>v>1e-6&&i!==row))return {type:'rack',cible:zero,duree:900};
+      if(!fini(ouv,dest))return {type:'rack',cible:dest,duree:650};
+      return null;
+    };
+    function pas(t){
+      for(let i=0;i<5;i++){
+        if(!trajet){const n=prochain();if(!n)return false;const dep=n.type==='porte'?porte:ouv.slice(),d=n.type==='porte'?Math.abs(n.cible-dep):Math.max(...n.cible.map((v,k)=>Math.abs(v-dep[k])));trajet={...n,dep,t,duree:calme?0:n.duree*d};}
+        const a=trajet,d=a.duree===0?1:Math.min(1,(t-a.t)/a.duree),f=souple(d);
+        if(a.type==='porte')porte=d===1?a.cible:a.dep+(a.cible-a.dep)*f;
+        else ouv=d===1?a.cible.slice():a.dep.map((v,k)=>v+(a.cible[k]-v)*f);
+        if(d<1)return true;trajet=null;
+      }
+      return !!prochain();
+    }
+    return {pas,choisir,bascule,suspendre(){trajet=null;},actif:()=>!!trajet||!!prochain(),etat:()=>({porte,ouv:ouv.slice(),ouverte,row})};
+  }
+
+  // Les textures sont les seules images précalculées (verre, métal et cadre).
+  // Le volume pivote en temps réel, dans le même canvas WebGL que les bouteilles.
+  function moteurPorte(gl, nuance, imgs) {
+    const vs=`#version 300 es
+    layout(location=0) in vec3 p;layout(location=1) in vec2 uv;out vec2 T;
+    void main(){T=uv;gl_Position=vec4((2.*p.x/672.-1.)*p.z,(1.-2.*p.y/1048.)*p.z,0.,p.z);}`;
+    const fs=`#version 300 es
+    precision highp float;in vec2 T;uniform sampler2D face,reflet;uniform vec4 couleur;uniform float melange;uniform int mode;out vec4 c;
+    void main(){c=mode==0?couleur:mix(texture(face,T),texture(reflet,T),melange);}`;
+    const pg=gl.createProgram();gl.attachShader(pg,nuance(gl.VERTEX_SHADER,vs));gl.attachShader(pg,nuance(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pg);
+    if(!gl.getProgramParameter(pg,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pg));
+    const u=Object.fromEntries(['face','reflet','couleur','melange','mode'].map(k=>[k,gl.getUniformLocation(pg,k)]));
+    const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);
+    const textures=imgs.map(img=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;});
+    const area=p=>p.reduce((s,v,i)=>{const w=p[(i+1)%p.length];return s+v[0]*w[1]-w[0]*v[1];},0)/2;
+    const quad=(p,col,tex=-1,mix=0)=>{
+      if(Math.abs(area(p))<.2)return;
+      gl.uniform1i(u.mode,tex<0?0:1);gl.uniform4fv(u.couleur,col||[0,0,0,1]);gl.uniform1f(u.melange,mix);
+      if(tex>=0){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,textures[tex]);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,textures[mix>0?1:tex]);}
+      const uv=[[0,0],[1,0],[1,1],[0,1]],v=[];for(const i of [0,1,2,0,2,3])v.push(...p[i],...uv[i]);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,6);
+    };
+    const rgba=(r,g,b,a=255)=>[r/255,g/255,b/255,a/255];
+    return pos=>{
+      const p=PORTE,proj=(x,y,z=0)=>portePoint(pos,x,y,z),xy=[[0,0],[p.L,0],[p.L,p.Ht],[0,p.Ht]],b=xy.map(v=>proj(...v)),f=xy.map(v=>proj(...v,p.ep));
+      gl.useProgram(pg);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.uniform1i(u.face,2);gl.uniform1i(u.reflet,3);
+      gl.disable(gl.DEPTH_TEST);gl.disable(gl.SCISSOR_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      quad([b[0],b[1],f[1],f[0]],rgba(53,50,45));quad([b[3],b[2],f[2],f[3]],rgba(14,14,12));quad([b[1],b[2],f[2],f[1]],rgba(25,23,21));quad([b[0],f[0],f[3],b[3]],null,3);
+      if(area(f)>0){const q=souple((Math.abs(Math.sin(p.angle*pos*Math.PI/180))-.12)/.88);quad(f,null,0,q);}else quad(b,null,2);
+      const barre=(x0,x1,y0,y1,z0,z1)=>{
+        const pts=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],b=pts.map(v=>proj(...v,z0)),f=pts.map(v=>proj(...v,z1));
+        quad([b[0],b[1],f[1],f[0]],rgba(65,62,55));quad([b[3],b[2],f[2],f[3]],rgba(15,15,14));quad([b[0],b[3],f[3],f[0]],rgba(42,40,37));quad([b[1],b[2],f[2],f[1]],rgba(16,16,15));quad(f,rgba(26,26,24));
+        quad([[x0+.85,y0+2],[x0+1.65,y0+2],[x0+1.65,y1-2],[x0+.85,y1-2]].map(v=>proj(...v,z1+.2)),rgba(109,105,95,220));
+      };
+      for(const hy of [214,530])barre(11,19,hy,hy+10,p.ep,p.ep+8);
+      barre(7,16,205,548,p.ep+7,p.ep+14);
+      gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
+    };
+  }
+
   const TX = 256, TY = 232, COL = 8, AW = COL * TX, atlasHaut = m => Math.ceil(emplacements(m).length / COL) * TY;
   // Moteur graphique : dessine la liste d'objets, ne connaît ni les vins ni l'inventaire.
-  function moteur(canvas, m, matieres, atlas) {
+  function moteur(canvas, m, matieres, atlas, texturesPorte) {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true }); if (!gl) throw Error('WebGL 2 non disponible');
     const nuance = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; };
     const pg = gl.createProgram(); gl.attachShader(pg, nuance(gl.VERTEX_SHADER, SOMMET)); gl.attachShader(pg, nuance(gl.FRAGMENT_SHADER, PIXEL)); gl.linkProgram(pg);
     if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pg)); gl.useProgram(pg);
     const u = Object.fromEntries(['ecran', 'cam', 'decal', 'haut', 'verre', 'lueur', 'capsule', 'zone', 'eclat', 'ombre', 'led', 'matieres', 'etiquettes'].map(x => [x, gl.getUniformLocation(pg, x)]));
-    const AH = atlasHaut(m), g = volumes(m); gl.bindVertexArray(gl.createVertexArray());
+    const AH = atlasHaut(m), g = volumes(m); const vaoScene=gl.createVertexArray(); gl.bindVertexArray(vaoScene);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.sommets, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.indices, gl.STATIC_DRAW);
     [[3, 0], [3, 12], [2, 24], [1, 32]].forEach(([t, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, t, gl.FLOAT, false, 36, o); });
@@ -163,10 +265,15 @@ window.CAVE3D = (() => {
     const charge = (unite, img) => { gl.activeTexture(gl.TEXTURE0 + unite); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); };
     texture(0, matieres); texture(1, atlas); gl.uniform1i(u.matieres, 0); gl.uniform1i(u.etiquettes, 1);
     gl.uniform4f(u.ecran, m.width, m.height, m.marge[0] + m.centre, 0); gl.uniform4f(u.cam, m.recul, m.oeil, m.recul - 500, m.recul + 700); gl.enable(gl.DEPTH_TEST);
+    const dessinePorte=moteurPorte(gl,nuance,texturesPorte);
     return {
       etiquettes: () => charge(1, atlas),
-      dessine(liste, ouvertures) {
+      dessine(liste, ouvertures, porte = 1) {
         gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        // Porte ouverte : le montant est derrière le rebord de la clayette sortie.
+        // Porte en mouvement ou fermée : toutes les clayettes sont rentrées et derrière elle.
+        if(porte===1) dessinePorte(porte);
+        gl.useProgram(pg);gl.bindVertexArray(vaoScene);gl.enable(gl.DEPTH_TEST);
         // Le haut du meuble cache l'arrière de la première pile, comme chaque planche cache celle du dessous ; en sortant, la pile passe devant.
         const cache = canvas.height * (m.marge[1] + m.plafond) * (1 - ouvertures[0]) / m.height; gl.scissor(0, 0, canvas.width, Math.round(canvas.height - cache));
         for (const o of liste) {
@@ -178,6 +285,7 @@ window.CAVE3D = (() => {
           gl.uniform1f(u.ombre, o.clayette ? ouvertures[o.clayette - 1] : 0); gl.uniform1f(u.led, o.clayette ? .7 : 1);
           gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, a * 4);
         }
+        if(porte!==1)dessinePorte(porte);
       },
       libere: () => gl.getExtension('WEBGL_lose_context')?.loseContext()
     };
@@ -201,34 +309,47 @@ window.CAVE3D = (() => {
   function mount(host, places, opts = {}) {
     const m = opts.meta || window.CAVEMODELE; if (!m) return null; const N = m.planches.length;
     let canvas = host.querySelector('canvas'), secours = host.querySelector('.meuble'), scene = host.querySelector('.cave3d-scene'), zones = host.querySelector('.cave3d-hits'); if (!canvas || !secours || !scene || !zones) return null;
-    let row = Number.isInteger(opts.initial) && opts.initial >= 0 && opts.initial < N ? opts.initial : -1, ouv = cible(m, row), de = ouv.slice(), vers = ouv.slice(), debut = 0, image1 = 0, fini = false, visible = true, rendu = null, vue = null;
+    let row = Number.isInteger(opts.initial) && opts.initial >= 0 && opts.initial < N ? opts.initial : -1, image1 = 0, fini = false, visible = true, rendu = null, vue = null;
     const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, racine = opts.root || 'interface/img/cave3d/', boutons = [], acces = host.querySelector('.cave3d-accessibles');
+    const animation=mouvement(m,row,opts.reprise,calme);
+    let {porte,ouv}=animation.etat(); row=animation.etat().row;
     const atlas = document.createElement('canvas'); atlas.width = AW; atlas.height = atlasHaut(m); const pinceau = atlas.getContext('2d');
     const etat = () => { for (let r = 0; r < N; r++) { boutons[r].setAttribute('aria-pressed', String(r === row)); acces?.children[r]?.setAttribute('aria-pressed', String(r === row)); } opts.onShelf?.(row); };
     // Clayette fermée : toute la rangée l'ouvre. Ouverte : seule la planche la referme, les bouteilles restent à toucher.
     // Le haut d'une zone suit la planche du dessus, pour ne pas prendre les touches des bouteilles sorties.
-    const situe = () => { for (let r = 0; r < N; r++) { const o = ouv[r], L = m.planche[0] / 2, a = projette(m, r, -L, 0, 0, o), b = projette(m, r, L, 0, -m.planche[1], o), dessus = r ? projette(m, r - 1, 0, 0, -m.planche[1], ouv[r - 1])[1] : m.marge[1] + m.plafond, haut = r === row ? a[1] - 4 : dessus + 2, bas = r === row ? b[1] + 22 : b[1] + 8, s = boutons[r].style;
-      s.left = 100 * a[0] / m.width + '%'; s.width = 100 * (b[0] - a[0]) / m.width + '%'; s.top = 100 * haut / m.height + '%'; s.height = 100 * Math.max(0, bas - haut) / m.height + '%'; } };
-    const dessine = () => { if (!rendu || fini || !visible) return; rendu.dessine(objets(m, places, ouv), ouv); situe(); };
+    const situe = () => { const libre=porte===1; for (let r = 0; r < N; r++) { const o = ouv[r], L = m.planche[0] / 2, a = projette(m, r, -L, 0, 0, o), b = projette(m, r, L, 0, -m.planche[1], o), dessus = r ? projette(m, r - 1, 0, 0, -m.planche[1], ouv[r - 1])[1] : m.marge[1] + m.plafond, haut = r === row ? a[1] - 4 : dessus + 2, bas = r === row ? b[1] + 22 : b[1] + 8, s = boutons[r].style;
+      s.left = 100 * a[0] / m.width + '%'; s.width = 100 * (b[0] - a[0]) / m.width + '%'; s.top = 100 * haut / m.height + '%'; s.height = 100 * Math.max(0, bas - haut) / m.height + '%'; boutons[r].disabled=!libre; s.pointerEvents=libre?'auto':'none'; if(acces?.children[r])acces.children[r].disabled=!libre; }
+      if(interrupteur){const q=portePoint(porte,10,370,PORTE.ep+14);interrupteur.style.left=Math.max(0,Math.min(88,100*q[0]/PORTE.W-5.5))+'%';interrupteur.setAttribute('aria-label',animation.etat().ouverte?'Fermer la porte de la cave':'Ouvrir la porte de la cave');interrupteur.title=interrupteur.getAttribute('aria-label');}
+    };
+    const dessine = () => { if (!rendu || fini || !visible) return; rendu.dessine(objets(m, places, ouv), ouv, porte); situe(); };
     const taille = () => { if (!rendu || fini) return; const q = canvas.getBoundingClientRect(); if (q.width < 2) return; const w = Math.round(q.width * Math.min(devicePixelRatio || 1, 3)); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * m.height / m.width); } dessine(); };
-    const pas = t => { image1 = 0; if (!visible || fini) return; if (!debut) debut = t; const d = calme ? 1 : Math.min(1, (t - debut) / DUREE), f = d * d * (3 - 2 * d); ouv = de.map((v, i) => v + (vers[i] - v) * f); if (d >= 1) { debut = 0; ouv = vers.slice(); } dessine(); if (d < 1) image1 = requestAnimationFrame(pas); };
-    const anime = () => { de = ouv.slice(); debut = 0; if (image1) cancelAnimationFrame(image1); image1 = 0; if (visible && rendu) image1 = requestAnimationFrame(pas); else if (!rendu) { ouv = vers.slice(); situe(); } };
-    const choose = r => { if (r < 0 || r >= N) return; row = row === r ? -1 : r; vers = cible(m, row); etat(); situe(); anime(); };
-    const close = () => { if (row >= 0) choose(row); };
+    const actualise=()=>{const e=animation.etat();porte=e.porte;ouv=e.ouv;};
+    const pas=t=>{image1=0;if(!visible||fini)return;const suite=animation.pas(t);actualise();dessine();if(suite)image1=requestAnimationFrame(pas);};
+    const anime=()=>{if(image1)cancelAnimationFrame(image1);image1=0;if(visible&&rendu&&animation.actif())image1=requestAnimationFrame(pas);};
+    const choose=r=>{if(r<0||r>=N)return;row=row===r?-1:r;animation.choisir(row);etat();situe();anime();};
+    const close=()=>{if(row>=0)choose(row);};
+    const toggle=()=>{animation.bascule();row=animation.etat().row;etat();situe();anime();};
+    const interrupteur=document.createElement('button');interrupteur.type='button';interrupteur.className='cave3d-porte-hit';
+    Object.assign(interrupteur.style,{position:'absolute',top:'20%',height:'51%',width:'11%',border:'0',padding:'0',background:'transparent',zIndex:'5',touchAction:'manipulation'});
+    interrupteur.addEventListener('click',toggle);scene.append(interrupteur);
+    const fond=scene.querySelector('.cave3d-base');
+    if(fond)Object.assign(fond.style,{position:'absolute',left:'0',top:'0',width:'100%',height:'100%',objectFit:'fill',maxWidth:'none',margin:'0',transform:'none'});
+    scene.style.visibility='hidden';
     for (let r = 0; r < N; r++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cave3d-hit'; b.setAttribute('aria-label', r === m.fixe ? 'Voir ou quitter le bas du meuble' : `Ouvrir ou fermer la clayette ${r + 1}`); b.addEventListener('click', () => choose(r)); zones.append(b); boutons.push(b);
       if (acces) { const n = document.createElement('button'); n.type = 'button'; n.textContent = String(r + 1); n.setAttribute('aria-label', `Clayette ${r + 1}`); n.addEventListener('click', () => choose(r)); acces.append(n); } }
-    canvas.addEventListener('click', e => { if (row < 0) return; const q = canvas.getBoundingClientRect(), i = placeTouchee(m, row, (e.clientX - q.left) * m.width / q.width, (e.clientY - q.top) * m.height / q.height, ouv[row], places); if (i >= 0) opts.onSlot?.(i); });
+    canvas.addEventListener('click', e => { if(porte!==1){if(!animation.etat().ouverte)toggle();return;} if (row < 0) return; const q = canvas.getBoundingClientRect(), i = placeTouchee(m, row, (e.clientX - q.left) * m.width / q.width, (e.clientY - q.top) * m.height / q.height, ouv[row], places); if (i >= 0) opts.onSlot?.(i); });
     const abandonne = e => { if (fini) return; console.warn('Cave 3D : affichage simple', e); scene.hidden = true; secours.hidden = false; };
     const etiquettes = () => places.forEach((s, i) => { const e = s?.etiquette; if (!e) return; const x = i % COL * TX, y = Math.floor(i / COL) * TY; peint(pinceau, x, y, e);
       if (e.src) image(e.src).then(p => { if (fini) return; peint(pinceau, x, y, e, p); rendu?.etiquettes(); dessine(); }).catch(() => {}); });
     etiquettes(); document.fonts?.load('600 40px "Bodoni Moda"').then(() => { if (fini) return; etiquettes(); rendu?.etiquettes(); dessine(); }).catch(() => {});
-    image(racine + 'matieres.webp').then(mat => { if (fini) return;
-      try { rendu = moteur(canvas, m, mat, atlas); } catch (e) { return abandonne(e); }
+    Promise.all(['matieres','caisson-fixe','porte-face','porte-reflet','porte-interieur','porte-tranche'].map(n=>image(racine+n+'.webp'))).then(([mat,caisson,...textures]) => { if (fini) return;
+      if(fond)fond.src=caisson.src;
+      try { rendu = moteur(canvas, m, mat, atlas, textures); } catch (e) { return abandonne(e); }
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); rendu = null; if (!fini) abandonne(Error('contexte perdu')); }, { once: true });
-      vue = new ResizeObserver(taille); vue.observe(canvas); taille(); if (ouv.some((v, i) => v !== vers[i])) anime();
+      vue = new ResizeObserver(taille); vue.observe(canvas); taille(); scene.style.visibility=''; if(animation.actif())anime();
     }).catch(abandonne);
     secours.hidden = true; scene.hidden = false; situe(); etat();
-    return { close, choose, dispose() { fini = true; vue?.disconnect(); if (image1) cancelAnimationFrame(image1); rendu?.libere(); rendu = null; }, visible(v) { visible = v; if (!v && image1) { cancelAnimationFrame(image1); image1 = 0; } if (v) { taille(); if (rendu && ouv.some((p, r) => Math.abs(p - vers[r]) > .001)) anime(); } } };
+    return { close, choose, toggleDoor:toggle, state:()=>animation.etat(), dispose() { fini = true; vue?.disconnect(); if (image1) cancelAnimationFrame(image1); rendu?.libere(); rendu = null; }, visible(v) { visible = v; if (!v) { if(image1)cancelAnimationFrame(image1); image1=0; animation.suspendre(); } if(v){taille();anime();} } };
   }
-  return { mount, objets, projette, placeTouchee, volumes, cible, emplacements, disposition };
+  return { mount, objets, projette, placeTouchee, volumes, cible, emplacements, disposition, tiges, portePoint, mouvement, PORTE };
 })();

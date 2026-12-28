@@ -80,5 +80,90 @@ test('toutes les bouteilles rentrées ont la même taille et montrent la même l
  const vus=L.map(e=>{const a=F(M,e.niveau,e.x,M.capsule,e.z,0),b=F(M,e.niveau,e.x,M.capsule+M.longueur,e.z,0);return [a[1]-b[1],a[2],b[2]].map(v=>v.toFixed(6)).join();});
  assert.equal(new Set(vus).size,1);
  const libre=M.planches.map((p,r)=>p-Math.max(...L.filter(e=>e.niveau===r).map(e=>e.z))-M.rayon-(r?M.planches[r-1]+M.planche[1]:M.plafond));
- assert.ok(Math.max(...libre)-Math.min(...libre)<=4,libre.join());
+ // La dernière clayette et le fond ont une seule couche, donc une hauteur plus faible.
+ assert.ok(libre.every(x=>x>0),libre.join());
+ assert.ok(Math.max(...libre.slice(1,4))-Math.min(...libre.slice(1,4))<1e-8);
+ assert.ok(Math.abs(libre[4]-libre[5])<=1);
+ assert.ok(Math.max(...libre.slice(4))<Math.min(...libre.slice(0,4)));
+
+});
+
+test('11 colonnes fixes : six bouteilles centrées sur les colonnes impaires et cinq en quinconce',()=>{
+ const t=C.tiges(M);assert.equal(t.length,12);
+ const d=t[1]-t[0];for(let i=1;i<t.length;i++)assert.ok(Math.abs(t[i]-t[i-1]-d)<1e-8);
+ for(let r=0;r<6;r++){
+  const places=L.filter(e=>e.niveau===r),bas=places.filter(e=>e.etage===0),n=r<4?6:5;
+  assert.equal(bas.length,n);
+  const niveaux=r<4?[6,5,1]:[5];
+  assert.deepEqual(net(M.rangs[r]),niveaux);
+  for(let k=0;k<n;k++){const a=2*k+(n===5?1:0);assert.ok(Math.abs(bas[k].x-(t[a]+t[a+1])/2)<1e-8);}
+  for(const e of places)if(e.etage)assert.ok(Math.abs(e.x-(L[e.appuis[0]].x+L[e.appuis[1]].x)/2)<1e-8);
+ }
+ // Vérification du maillage : 12 tiges longitudinales fines, sans compter les rails extérieurs.
+ const g=C.volumes(M),bloc=g.blocs.clayette,ids=new Set(g.indices.slice(bloc[0],bloc[0]+bloc[1]));
+ const x=new Set();
+ for(const i of ids){const off=9*i;if(g.sommets[off+8]===6&&Math.abs(g.sommets[off+2]+5.5)<1e-6&&Math.abs(g.sommets[off+1]-396)<1e-6)x.add(g.sommets[off].toFixed(3));}
+ assert.equal(x.size,24,'deux bords par tige');
+});
+test('les quatre grandes clayettes sont espacées pareil et les deux niveaux inférieurs sont plus compacts',()=>{
+ const p=M.planches,grands=[p[1]-p[0],p[2]-p[1],p[3]-p[2]],bas=[p[4]-p[3],p[5]-p[4]];
+ assert.ok(grands.every(x=>x===grands[0]));assert.ok(bas.every(x=>x<grands[0]));assert.ok(Math.abs(bas[0]-bas[1])<=1);
+});
+test('aucune bouteille ne disparaît : 4096 combinaisons de remplissage d’une grande clayette',()=>{
+ for(let masque=0;masque<4096;masque++){
+  const p=Array(NB).fill(null);for(let i=0;i<12;i++)if(masque&(1<<i))p[i]=pleine[i];
+  const vus=C.disposition(M,p),attendus=p.flatMap((e,i)=>e?[i]:[]),dessines=net(vus.filter(i=>i>=0)).sort((a,b)=>a-b);
+  assert.deepEqual(dessines,attendus);
+  for(const e of L)if(vus[e.place]>=0)assert.ok(e.appuis.every(i=>vus[i]>=0));
+  const objets=C.objets(M,p,C.cible(M,0));assert.equal(objets.filter(o=>o.type==='clayette').length,5);
+  assert.equal(objets.filter(o=>o.place>=0).length,attendus.length);
+ }
+});
+test('volumes de la pile supérieure : marge sous la lampe pour chaque forme pendant tout le coulissement',()=>{
+ const g=C.volumes(M),plafond=M.marge[1]+M.plafond,formes=['bordeaux','bourgogne','champagne'];
+ for(const forme of formes){
+  const [a,n]=g.blocs[forme],ids=[...new Set(g.indices.slice(a,a+n))];
+  for(const e of L.filter(x=>x.niveau===0))for(let dix=0;dix<=20;dix++){
+   const h=Math.max(0,e.z-M.axe),ouv=dix/20;
+   for(const i of ids){const y=g.sommets[i*9+1],z=g.sommets[i*9+2],f=M.recul/(M.recul+y-M.sortie*ouv);
+    const py=M.marge[1]+M.planches[0]-h-M.oeil-(z+e.z-h-M.oeil)*f;
+    assert.ok(py>plafond+10,'bouteille '+e.place+' '+forme+' ouverture '+ouv+' y='+py);
+   }
+  }
+ }
+});
+
+test('porte rigide : mêmes coordonnées que la référence ouverte, charnière fixe',()=>{
+ const P=C.PORTE,pt=(a,x,y,z=0)=>C.portePoint(a,x,y,z);
+ for(let i=0;i<=100;i++){const p=pt(i/100,P.L,0);assert.ok(Math.abs(p[0]-502.2)<1e-8&&Math.abs(p[1]-49.2)<1e-8);}
+ const b=pt(1,0,0),f=pt(1,0,0,P.ep);
+ assert.ok(Math.abs(b[0]-546)<1e-7&&Math.abs(b[1]-8.4)<1e-7);
+ assert.ok(Math.abs(f[0]-569.990155986)<1e-6);
+ assert.equal(M.sortie,380);
+ const x=F(M,0,315,0,0,1)[0]*.6;
+ assert.ok(x>502.2&&x<546,'rebord passe devant le montant, sans dépasser le bout de la porte');
+});
+test('la porte ouvre avant la clayette, fermeture de clayette avant celle de porte',()=>{
+ const a=C.mouvement(M,0);
+ for(let t=0;t<=1700;t+=10){a.pas(t);const e=a.etat();if(e.porte<1)assert.ok(e.ouv.every(v=>v===0));}
+ assert.equal(a.etat().porte,1);assert.equal(a.etat().ouv[0],1);
+ a.bascule();let rentree=0,debutPorte=0;
+ for(let t=1710;t<=4050;t+=10){a.pas(t);const e=a.etat();if(!rentree&&e.ouv.every(v=>v===0))rentree=t;if(!debutPorte&&e.porte<1)debutPorte=t;if(e.porte<1)assert.ok(e.ouv.every(v=>v===0));}
+ assert.ok(rentree>=2610&&debutPorte>=rentree);
+ assert.equal(a.etat().porte,0);assert.ok(!a.actif());
+});
+test('interruption et changement de clayette : jamais deux clayettes sorties, reprise sans saut',()=>{
+ const a=C.mouvement(M,-1);a.pas(0);a.pas(400);const p=a.etat().porte;a.suspendre();a.pas(5000);assert.equal(a.etat().porte,p);
+ a.choisir(1);for(let t=5010;t<7500;t+=10)a.pas(t);assert.equal(a.etat().ouv[1],1);
+ a.choisir(2);for(let t=7500;t<9300;t+=10){a.pas(t);assert.ok(a.etat().ouv.filter(v=>v>0).length<=1);}
+ assert.equal(a.etat().ouv[2],1);const snapshot=a.etat(),b=C.mouvement(M,2,snapshot);assert.deepEqual(net(b.etat()),net(snapshot));
+});
+test('réduction des animations : la pose finale et la capacité restent identiques; fond immobile',()=>{
+ const a=C.mouvement(M,0,null,true);a.pas(0);assert.equal(a.etat().porte,1);assert.equal(a.etat().ouv[0],1);
+ a.choisir(M.fixe);a.pas(10);assert.ok(a.etat().ouv.every(v=>v===0));assert.equal(a.etat().row,M.fixe);
+ a.bascule();a.pas(20);assert.equal(a.etat().porte,0);
+});
+test('caisson fixe et quatre textures de porte mis en cache hors connexion',()=>{
+ const sw=readFileSync(new URL('sw.js',racine),'utf8');
+ for(const n of ['caisson-fixe','porte-face','porte-reflet','porte-interieur','porte-tranche']){const f='interface/img/cave3d/'+n+'.webp';assert.ok(existsSync(new URL(f,racine)),f);assert.ok(sw.includes("'"+f+"'"),f);}
 });

@@ -33,7 +33,7 @@ const dessin = (v, c = 'b') => { const [type, haut, encre] = TYPES[v.couleur] ||
 const img = (id, c = 'b') => { const v = V()[id]; return v?.photo ? `<img class="${c} photo" src="${esc(v.photo)}" alt="" width="330" height="1100">` : demo && X0.vins[id] ? `<img class="${c}" src="interface/img/${id}.webp" alt="" width="330" height="1100">` : dessin(v || {}, c); };
 const imgRef = r => V()[r.vin] ? img(r.vin) : dessin({ ...r, couleur: 'Rouge' });
 const profil = () => L.profil(D.references, E.notes.filter(n => V()[n.vin]?.gout), V());
-let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region', sceneCave = null, clayette = -1;
+let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region', sceneCave = null, clayette = -1, reprisePorte = null;
 
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 3 1.1-6.1L3.200 9.600l6.1-.8z"/></svg>';
 const etoiles = n => `<span class="et2" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map(i => STAR.replace('<svg', `<svg class="${i <= n ? 'p' : ''}"`)).join('')}</span>`;
@@ -85,8 +85,13 @@ const etiquette = (id, v) => { const base = { lignes: lignesNom(String(v.nom || 
   if (v.photo) return { ...base, src: v.photo, zone: [.17, .51, .66, .30] };
   return demo && X0.vins[id] ? { ...base, src: `interface/img/${id}.webp`, zone: [.155, ['esquisse', 'epures'].includes(id) ? .573 : .524, .675, .274] } : base; };
 const nomNiveau = r => r === S.NIVEAUX.length - 1 ? 'Bas du meuble' : `Clayette ${r + 1}`;
+// La porte attend la fin du verre d'ouverture : sinon elle s'ouvrirait derrière, sans être vue.
+const lance = $('#lance'); let accueil = true;
+const montreCave = () => sceneCave?.visible(vue === 'cave' && !accueil);
+new MutationObserver(() => { const fin = lance.classList.contains('fin'); if (!fin) { accueil = true; return montreCave(); }
+  setTimeout(() => { accueil = !lance.classList.contains('fin'); montreCave(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 600); }).observe(lance, { attributeFilter: ['class'] });
 function cave() {
-  sceneCave?.dispose(); sceneCave = null;
+  reprisePorte=sceneCave?.state?.()??reprisePorte; sceneCave?.dispose(); sceneCave = null;
   const vins = V(), tous = [...E.cave, ...E.attente].filter(Boolean), c = L.compte(tous), libre = E.cave.filter(x => !x).length;
   const phases = [...new Set(Object.keys(c).map(phaseDe))]; if (filtre && !phases.includes(filtre)) filtre = null;
   // Affichage simple, quand le téléphone ne sait pas dessiner les volumes.
@@ -94,7 +99,7 @@ function cave() {
     return `<button class="case ${id ? (filtre && phaseDe(id) !== filtre ? '' : 'ok') : 'vide'} ${neufs.includes(i) ? 'neuf' : ''}" data-a="${id ? 'vin' : 'placer'}" data-v="${id || i}" aria-label="${id ? esc(vins[id].nom) + ' ' + vins[id].mil : `Emplacement libre, ${nomNiveau(r).toLowerCase()}`}">${id ? `<img src="interface/img/col-${demo && X0.vins[id] ? id : 'vierge'}.webp" alt="">` : ''}</button>`; }).join('')}</div>`).join('');
   $('#cave').innerHTML = `${exemple()}<header class="cave-tete"><div><h1>Cave</h1><p class="cave3d-inventaire">${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}</p></div><button class="rond" data-a="nouveau" aria-label="Ajouter une bouteille"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>
   <div class="tri" role="group" aria-label="Filtrer les bouteilles" ${tous.length ? '' : 'hidden'}><button data-a="filtre" data-v="" aria-pressed="${!filtre}"><span>Toutes</span></button>${phases.map(x => `<button data-a="filtre" data-v="${x}" aria-pressed="${filtre === x}"><span>${x}</span></button>`).join('')}</div>
-  <div class="cave3d" id="cave3d"><div class="cave3d-scene"><img class="cave3d-base" src="interface/img/cave3d/cabinet.webp" alt=""><canvas role="img" aria-label="Cave La Sommelière LS117BLACK, cinq clayettes et le bas du meuble"></canvas><div class="cave3d-hits" role="group" aria-label="Clayettes"></div></div>
+  <div class="cave3d" id="cave3d"><div class="cave3d-scene"><img class="cave3d-base" src="interface/img/cave3d/caisson-fixe.webp" alt=""><canvas role="img" aria-label="Cave La Sommelière LS117BLACK, cinq clayettes et le bas du meuble"></canvas><div class="cave3d-hits" role="group" aria-label="Clayettes"></div></div>
   <div class="meuble ${filtre ? 'filtre' : ''}">${cases}</div><div class="cave3d-detail" hidden aria-live="polite"></div></div>
   <p class="cave-modele">La Sommelière · LS117BLACK</p>
   ${E.attente.length ? `<p class="sous" style="margin-top:20px">À ranger : ${Object.entries(L.compte(E.attente)).map(([id, n]) => `${n} ${esc(vins[id].nom)}`).join(', ')}. Touchez un emplacement libre pour les placer.</p>` : ''}
@@ -115,8 +120,8 @@ function cave() {
   };
   if(window.CAVE3D&&window.CAVEMODELE){
     const slots=E.cave.map(id=>id?{couleur:vins[id].couleur,actif:!filtre||phaseDe(id)===filtre,etiquette:etiquette(id,vins[id])}:null);
-    sceneCave=window.CAVE3D.mount(host,slots,{initial:clayette,onShelf:afficheClayette,onSlot:i=>{const id=E.cave[i];if(id)fiche(id);else formulaire(i);}});
-    sceneCave?.visible(vue==='cave');
+    sceneCave=window.CAVE3D.mount(host,slots,{initial:clayette,reprise:reprisePorte,onShelf:afficheClayette,onSlot:i=>{const id=E.cave[i];if(id)fiche(id);else formulaire(i);}});
+    montreCave();
   } else host.querySelector('.cave3d-scene').hidden=true;
   neufs = [];
 }
@@ -158,7 +163,7 @@ function stats() {
   $('#stats').innerHTML = h;
 }
 const rendre = () => { achats(); cave(); gouts(); stats(); return garde(); };
-const va = n => { vue = n; sceneCave?.visible(n === 'cave'); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
+const va = n => { vue = n; montreCave(); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
 // Application installée : iOS peut annoncer une hauteur trop courte alors que la page passe sous l'heure.
 // La marge du haut n'existe que dans ce cas ; on prend alors la hauteur réelle de l'écran.
 const ecran = () => { const t = document.createElement('div'); t.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)'; document.body.append(t); const haut = t.offsetHeight; t.remove();
