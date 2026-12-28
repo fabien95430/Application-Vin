@@ -132,7 +132,7 @@ window.CAVE3D = (() => {
       // Liseré de lumière sur le bord du verre : la silhouette se détache des voisines et du fond noir.
       c+=(vec3(.60,.52,.42)*.30+lueur*.35)*smoothstep(.60,.96,1.-nv)*smoothstep(-.55,.35,N.z);
       // Du bas de l'étiquette au fond : le verre s'éclaire, et l'arrondi du talon se détache du meuble noir.
-      float t=P.y-decal.y,h=smoothstep(-.1,.7,N.z);c+=h*smoothstep(273.,291.,t)*(lueur*.30+verre*.12)+h*(lueur*.30+vec3(.22,.18,.12))*smoothstep(333.,346.,t);}
+      float t=P.y-decal.y,h=smoothstep(-.1,.7,N.z);c+=h*smoothstep(238.,253.,t)*(lueur*.30+verre*.12)+h*(lueur*.30+vec3(.22,.18,.12))*smoothstep(289.,301.,t);}
     else if(M<2.5){vec3 b=capsule;if(M>1.5){vec4 s=texture(matieres,vec2(T.x*.125,(56.+T.y*128.)/192.));b=mix(b*(.62+.42*s.g*2.),mix(vec3(.93,.70,.36),b*.42,step(.52,capsule.g)),s.r*.92);}
       float e=pow(max(dot(R,L),0.),14.);c=b*(.40+.78*jour)+mix(vec3(1.),b,.55)*(e*.40+studio(R)*.30);c+=mix(vec3(1.),b,.4)*reflets(N,P.y)*.9;if(M>1.5)c=b*1.02+vec3(.05,.035,.02);}
     else if(M<3.5){vec4 s=texture(etiquettes,zone.xy+T*zone.zw);c=s.rgb*(.66+.40*jour)*vec3(1.,.97,.91)*mix(.62,1.,smoothstep(.05,.75,N.z));c+=reflets(N,P.y)*.10;}
@@ -140,7 +140,7 @@ window.CAVE3D = (() => {
     else if(M<5.5)c=vec3(.050,.044,.040);
     else c=vec3(.30,.285,.27)*(.5+.7*jour)+studio(R)*.5;
     // Le fond du meuble est dans l'ombre : la clayette du dessus cache le bout des bouteilles, qui se découvre quand elles avancent.
-    float y=P.y,f=mix(1.,.10,smoothstep(190.,350.,y));f*=mix(1.,.82,smoothstep(-40.,60.,y));
+    float y=P.y,f=mix(1.,.10,smoothstep(165.,304.,y));f*=mix(1.,.82,smoothstep(-40.,60.,y));
     if(M<3.5&&M>.5)c*=dessous;c*=f*(1.-ombre*smoothstep(-20.,60.,y)*.25);c+=c*vec3(.34,.17,.02)*led*smoothstep(0.,.9,N.z)*smoothstep(0.,120.,y);
     sortie=vec4(clamp(c,0.,1.)*eclat+vec3(.012,.010,.009)*(1.-eclat),1.);}`;
 
