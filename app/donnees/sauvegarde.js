@@ -1,7 +1,16 @@
 // Lecture, enregistrement, export et restauration des données personnelles.
 // Tout reste dans le navigateur du téléphone ; rien n'est envoyé.
 window.SAUVEGARDE = (() => {
-  const FORMAT = 'ma-cave', VERSION = 1, PLACES = 30, MAX_REFERENCES = 4;
+  // NIVEAUX : places de chaque clayette, de haut en bas, puis du bas du meuble.
+  const FORMAT = 'ma-cave', VERSION = 2, NIVEAUX = [12, 12, 12, 12, 5, 5], PLACES = NIVEAUX.reduce((a, b) => a + b), MAX_REFERENCES = 4;
+  // Niveau et rang d'une place, à partir de son numéro.
+  const place = i => { let niveau = 0; while (i >= NIVEAUX[niveau]) i -= NIVEAUX[niveau++]; return { niveau, rang: i }; };
+  const debut = niveau => NIVEAUX.slice(0, niveau).reduce((a, b) => a + b, 0);
+  // Jusqu'à la version 1, la cave avait 30 places : cinq clayettes de six. Chaque bouteille garde sa clayette ;
+  // la sixième place de la dernière clayette devient la première du bas du meuble.
+  const ancienne = cave => Array.isArray(cave) && cave.length <= 30;
+  const enPlaces = cave => { const c = Array(PLACES).fill(null); if (!Array.isArray(cave)) return c;
+    cave.slice(0, PLACES).forEach((id, i) => { const n = Math.floor(i / 6), k = i % 6; c[!ancienne(cave) ? i : n === 4 && k === 5 ? debut(5) : debut(n) + k] = id; }); return c; };
   const COULEURS = ['Rouge', 'Blanc', 'Rosé', 'Effervescent'];
   const vide = criteres => ({ vins: {}, cave: Array(PLACES).fill(null), attente: [], prix: {}, notes: [], histo: [], liste: [], criteres: JSON.parse(JSON.stringify(criteres)), references: null, exporte: null });
   const texte = (x, max = 120) => typeof x === 'string' ? x.slice(0, max) : '';
@@ -27,7 +36,7 @@ window.SAUVEGARDE = (() => {
   const nettoie = (brut, criteres) => {
     const b = objet(brut), e = vide(criteres), ok = id => typeof id === 'string' && Object.hasOwn(e.vins, id);
     for (const [id, x] of Object.entries(objet(b.vins))) { const v = /^[A-Za-z][\w-]{0,160}$/.test(id) && vin(x); if (v) e.vins[id] = v; }
-    liste(b.cave).slice(0, PLACES).forEach((id, i) => { if (ok(id)) e.cave[i] = id; });
+    enPlaces(b.cave).forEach((id, i) => { if (ok(id)) e.cave[i] = id; });
     e.attente = liste(b.attente).filter(ok);
     for (const [id, p] of Object.entries(objet(b.prix))) if (ok(id) && nombre(p, 0, 1e6) !== null) e.prix[id] = p;
     e.notes = liste(b.notes).filter(n => n && ok(n.vin) && [1, 2, 3, 4, 5].includes(n.note) && date(n.date)).map(n => ({ vin: n.vin, note: n.note, texte: texte(n.texte, 2000), date: n.date }));
@@ -50,5 +59,5 @@ window.SAUVEGARDE = (() => {
     return { date: date(f.date), etat: nettoie(f.donnees, criteres) };
   };
   const bouteilles = e => [...e.cave, ...e.attente].filter(Boolean).length;
-  return { MAX_REFERENCES, vide, vin, nettoie, enFichier, depuisFichier, bouteilles };
+  return { MAX_REFERENCES, NIVEAUX, place, debut, ancienne, enPlaces, vide, vin, nettoie, enFichier, depuisFichier, bouteilles };
 })();

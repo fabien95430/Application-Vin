@@ -32,3 +32,15 @@ test('mes vins de référence sont conservés, et les mauvais écartés', () => 
   assert.equal(S.nettoie({ ...pleine(), references: [] }, R.criteres).references, null, 'sans référence valable, on revient à celles de départ');
   assert.equal(S.nettoie({ ...pleine(), references: Array(9).fill(r) }, R.criteres).references.length, S.MAX_REFERENCES);
 });
+test('une cave de 30 places passe à 58 sans perdre ni déplacer de clayette', () => {
+  const vins = {}, cave = Array.from({ length: 30 }, (_, i) => { vins['b' + i] = { nom: 'Vin ' + i, mil: 2020 }; return 'b' + i; });
+  const f = S.depuisFichier(JSON.stringify({ format: 'ma-cave', version: 1, date: '2026-12-27', donnees: { vins, cave } }), R.criteres), n = net(f.etat).cave;
+  assert.equal(n.length, 58); assert.deepEqual(n.filter(Boolean).sort(), [...cave].sort());
+  cave.forEach((id, i) => { if (i < 29) assert.equal(S.place(n.indexOf(id)).niveau, Math.floor(i / 6), id); });
+  assert.equal(S.place(n.indexOf('b29')).niveau, 5, 'la sixième bouteille de la dernière clayette va en bas du meuble');
+  assert.deepEqual(net(S.nettoie(f.etat, R.criteres)).cave, n, 'une cave déjà convertie ne change plus');
+});
+test('une cave ancienne incomplète est convertie aussi', () => {
+  const n = net(S.nettoie({ vins: { a: { nom: 'A', mil: 2020 } }, cave: [null, null, null, null, null, null, null, 'a'] }, R.criteres)).cave;
+  assert.equal(n.length, 58); assert.equal(n.indexOf('a'), 13);
+});
