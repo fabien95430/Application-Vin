@@ -67,3 +67,12 @@ test('les images de la cave existent et sont disponibles hors connexion',()=>{
  const sw=readFileSync(new URL('sw.js',racine),'utf8');
  for(const f of ['cave3d/cabinet','cave3d/matieres','type-rouge','type-blanc','type-rose','type-effervescent']){const p='interface/img/'+f+'.webp';assert.ok(existsSync(new URL(p,racine)),p);assert.ok(sw.includes("'"+p+"'"),p);}
 });
+test('chaque pile passe sous la planche du dessus, et les quatre grandes clayettes ont la même hauteur',()=>{
+ const p=M.planches,pile=r=>M.axe+(M.rangs[r].length-1)*M.etage+M.rayon;
+ for(let r=0;r<p.length;r++){const dessous=r?p[r-1]+M.planche[1]:M.plafond;assert.ok(p[r]-pile(r)>=dessous,`niveau ${r+1}`);}
+ assert.deepEqual([p[2]-p[1],p[3]-p[2]],[p[1]-p[0],p[1]-p[0]]);
+});
+test('une clayette ouverte avance sans que sa pile croise la planche du dessus',()=>{
+ for(const e of L)if(e.niveau&&e.niveau!==M.fixe){const bas=F(M,e.niveau-1,0,0,-M.planche[1],0)[1];
+  for(const t of [0,.25,.5,.75,1])assert.ok(F(M,e.niveau,e.x,M.capsule,e.z+M.rayon,t)[1]>bas,`place ${e.place+1}`);}
+});
