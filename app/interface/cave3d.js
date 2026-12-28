@@ -164,8 +164,11 @@ window.CAVE3D = (() => {
     return {
       etiquettes: () => charge(1, atlas),
       dessine(liste, ouvertures) {
-        gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        // Le haut du meuble cache l'arrière de la première pile, comme chaque planche cache celle du dessous ; en sortant, la pile passe devant.
+        const cache = canvas.height * (m.marge[1] + m.plafond) * (1 - ouvertures[0]) / m.height; gl.scissor(0, 0, canvas.width, Math.round(canvas.height - cache));
         for (const o of liste) {
+          if (o.clayette) gl.disable(gl.SCISSOR_TEST); else gl.enable(gl.SCISSOR_TEST);
           const [a, n] = g.blocs[o.type], t = TEINTES[o.couleur || 'Rouge'], b = o.place >= 0, i = b ? o.place : 0;
           gl.uniform3f(u.decal, o.x, o.avance, o.z); gl.uniform1f(u.haut, m.marge[1] + m.planches[o.clayette]);
           gl.uniform3fv(u.verre, t[0]); gl.uniform3fv(u.lueur, t[1]); gl.uniform3fv(u.capsule, t[2]); gl.uniform1f(u.eclat, o.eclat);
