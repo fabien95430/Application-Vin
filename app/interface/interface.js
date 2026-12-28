@@ -175,7 +175,10 @@ const X = '<button class="ferme" data-a="fermer" aria-label="Fermer"><svg viewBo
 // Popup non modal : son voile est dans l'application, seul moyen de couvrir aussi la zone de l'heure sur iPhone.
 const FOND = ['main', '#barre', 'nav'];
 let retour = null; // élément à reprendre au clavier après la fermeture
-const montre = () => { if (!dlg.open) { retour = document.activeElement; dlg.show(); } FOND.forEach(q => { $(q).inert = true; }); dlg.focus({ preventScroll: true }); dlg.scrollTop = 0; };
+// La fiche est posée à sa place avant de prendre le focus, puis elle glisse. Sinon le navigateur fait défiler toute l'application
+// pour aller la chercher sous l'écran : tout monte, puis redescend.
+const montre = () => { const neuve = !dlg.open; if (neuve) { retour = document.activeElement; dlg.style.animation = 'none'; dlg.show(); } FOND.forEach(q => { $(q).inert = true; }); dlg.focus({ preventScroll: true }); dlg.scrollTop = 0;
+  if (neuve) { dlg.getBoundingClientRect(); dlg.style.animation = ''; $('#app').scrollTop = 0; } };
 dlg.addEventListener('close', () => { if (dlg.open) return; FOND.forEach(q => { $(q).inert = false; }); if (retour?.isConnected) retour.focus({ preventScroll: true }); });
 const ouvre = h => { dlg.classList.remove('fixe'); dlg.innerHTML = X + `<div class="int">${h}</div>`;
   // Popups de même hauteur : les actions se placent en bas.
