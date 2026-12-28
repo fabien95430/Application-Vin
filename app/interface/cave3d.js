@@ -5,10 +5,10 @@ window.CAVE3D = (() => {
   const FORMES = { Rouge: 'bordeaux', Blanc: 'bourgogne', Rosé: 'bordeaux', Effervescent: 'champagne' };
   // Verre, lumière qui traverse le verre, capsule.
   const TEINTES = {
-    Rouge: [[.026, .028, .018], [.42, .21, .05], [.50, .10, .14]],
-    Blanc: [[.27, .27, .055], [.44, .40, .10], [.80, .60, .27]],
-    Rosé: [[.62, .28, .21], [.52, .27, .18], [.80, .55, .40]],
-    Effervescent: [[.022, .070, .034], [.14, .30, .09], [.80, .62, .30]]
+    Rouge: [[.022, .024, .014], [.38, .20, .045], [.50, .10, .14]],
+    Blanc: [[.060, .074, .018], [.46, .46, .10], [.80, .60, .27]],
+    Rosé: [[.30, .105, .075], [.74, .36, .25], [.80, .55, .40]],
+    Effervescent: [[.014, .042, .022], [.16, .36, .12], [.80, .62, .30]]
   };
   const couleur = c => TEINTES[c] ? c : 'Rouge';
   const cible = (m, row) => m.planches.map((_, r) => r === row ? 1 : 0);
@@ -45,7 +45,7 @@ window.CAVE3D = (() => {
   function placeTouchee(m, r, px, py, ouverture = 1, places = []) {
     const vu = disposition(m, places), PAS = 24; let bouteille = -1, prof = Infinity, vide = -1, ecart = Infinity;
     for (const e of emplacements(m)) if (e.niveau === r) for (let i = 0; i <= PAS; i++) {
-      const t = i / PAS, [x, y, f] = projette(m, r, e.x, m.capsule + m.longueur * t, e.z, ouverture), d = Math.hypot(px - x, py - y) / f, large = t < .24 ? .62 : 1;
+      const t = i / PAS, [x, y, f] = projette(m, r, e.x, m.capsule + m.longueur * t, e.z, ouverture), d = Math.hypot(px - x, py - y) / f, large = t < .28 ? .5 : 1;
       if (vu[e.place] >= 0) { if (d <= m.rayon * large && i < prof) { prof = i; bouteille = vu[e.place]; } }
       else if (d <= m.rayon && d < ecart) { ecart = d; vide = e.place; }
     }
@@ -84,9 +84,9 @@ window.CAVE3D = (() => {
   // Profils tracés pour une bouteille de 450, étirés à la longueur du modèle.
   const TRACE = 450;
   const CORPS = {
-    bordeaux: { capsule: [[0, 22.5], [1.5, 25], [4, 26.5], [12, 26.5], [12.4, 25], [72, 24.5], [73, 22]], verre: [[72, 21.5], [92, 22], [102, 23.5], [112, 27.5], [122, 33.5], [132, 39.5], [143, 44], [156, 47], [170, 48], [431, 48], [441, 46.5], [447, 42], [450, 34], [450, 0]] },
-    bourgogne: { capsule: [[0, 22.5], [1.5, 25], [4, 26.5], [12, 26.5], [12.4, 25], [66, 24.5], [67, 22]], verre: [[66, 21.5], [80, 22.5], [98, 26.5], [118, 33], [138, 39.5], [158, 44.5], [178, 47.3], [196, 48], [431, 48], [441, 46.5], [447, 42], [450, 34], [450, 0]] },
-    champagne: { capsule: [[0, 21], [2, 25], [7, 27.5], [15, 28.5], [22, 26.5], [27, 24.5], [33, 26.5], [38, 29], [44, 28.5], [48, 25.5], [72, 26], [92, 29], [110, 33.5], [111, 32]], verre: [[108, 32.5], [126, 38], [146, 43.5], [166, 47], [184, 48], [431, 48], [441, 46.5], [447, 42], [450, 34], [450, 0]] }
+    bordeaux: { capsule: [[0, 17], [1.5, 19], [4, 20], [13, 20], [13.6, 18.8], [84, 18.8], [85, 17]], verre: [[84, 17.2], [122, 17.6], [129, 19], [135, 22], [140, 26.4], [145, 32], [150, 37.6], [156, 42.4], [163, 45.8], [172, 47.6], [182, 48], [431, 48], [441, 46.5], [447, 42], [450, 34], [450, 0]] },
+    bourgogne: { capsule: [[0, 17], [1.5, 19], [4, 20], [13, 20], [13.6, 18.8], [78, 18.8], [79, 17]], verre: [[78, 17.2], [96, 18.4], [114, 21.4], [132, 26], [150, 31.6], [168, 37.2], [186, 42], [204, 45.6], [222, 47.6], [234, 48], [431, 48], [441, 46.5], [447, 42], [450, 34], [450, 0]] },
+    champagne: { capsule: [[0, 16], [2, 19.5], [7, 21.5], [15, 22], [22, 20.5], [26, 18.5], [30, 20.5], [36, 22], [42, 21.5], [46, 19.5], [76, 20], [96, 21.6], [112, 24], [113, 22.8]], verre: [[111, 23], [128, 26.6], [146, 31.2], [162, 36], [180, 41], [198, 45.2], [214, 47.4], [226, 48], [431, 48], [441, 46.5], [447, 42], [450, 34], [450, 0]] }
   };
   function volumes(m) {
     const g = maillage(), t = {}, bloc = (nom, f) => { const a = g.fin(); f(); t[nom] = [a, g.fin() - a]; };
@@ -98,7 +98,7 @@ window.CAVE3D = (() => {
       for (const s of [-1, 1]) { const x = s * (L / 2 - 2); g.boite(x - 3, x + 3, 6, 398, -12, 14, METAL); g.boite(x - 4.5, x + 4.5, 4, 26, -16, 26, METAL); }
     });
     for (const [nom, c] of Object.entries(CORPS)) bloc(nom, () => {
-      g.tour(avec(c.verre.map(([s, r]) => [s, r + 3 * Math.max(0, (r - 34) / 14)])), VERRE); g.tour(avec(c.capsule), CAPSULE); g.disque(m.capsule, 22.5 * ech, 0);
+      g.tour(avec(c.verre.map(([s, r]) => [s, r + 3 * Math.max(0, (r - 34) / 14)])), VERRE); g.tour(avec(c.capsule), CAPSULE); g.disque(m.capsule, c.capsule[0][1] * ech, 0);
       const [a, b] = m.etiquette, p = []; for (let i = 0; i <= 6; i++) p.push([(a + (b - a) * i / 6) * TRACE / m.longueur, 51.5]);
       g.tour(avec(p), PAPIER, -1.5, 1.5, 40, true);
     });
@@ -125,10 +125,12 @@ window.CAVE3D = (() => {
     return v*(.26*bande(a,-.60,.055,.05)+.15*bande(a,.66,.035,.04)+e*(.24*bande(a,-.60,.09,.08)+.14*bande(a,.64,.06,.07)));}
   void main(){vec3 N=normalize(Nn),V=normalize(vec3(0.,-cam.x,cam.y)-P);float q=dot(N,V);if(q<0.)N=M<3.5?normalize(N-V*q):-N;float nv=max(dot(N,V),0.);vec3 R=reflect(-V,N),L=normalize(vec3(-.25,-.55,.8));
     float jour=max(dot(N,L),0.),dessous=mix(.42,1.,smoothstep(-.75,.45,N.z));vec3 c;
-    if(M<.5){float F=pow(1.-nv,3.),tr=smoothstep(.15,1.,1.-abs(N.x))*smoothstep(-.25,.75,N.z);c=verre*(.35+.65*jour)+lueur*(.34*F+.17*tr*(1.-tr)*2.);c*=mix(.5,1.,smoothstep(0.,.75,nv));
+    if(M<.5){float F=pow(1.-nv,3.),tr=smoothstep(.15,1.,1.-abs(N.x))*smoothstep(-.25,.75,N.z);c=verre*(.35+.65*jour)+lueur*(.34*F+.17*tr*(1.-tr)*2.+.42*smoothstep(.30,.62,abs(N.x))*(1.-smoothstep(.72,.97,abs(N.x)))*smoothstep(-.35,.45,N.z));c*=mix(.5,1.,smoothstep(0.,.75,nv));
       c+=vec3(1.,.96,.90)*reflets(N,P.y)+vec3(1.,.72,.42)*.10*pow(max(N.z,0.),24.)+studio(R)*F*.25;
+      // Liseré de lumière sur le bord du verre : la silhouette se détache des voisines et du fond noir.
+      c+=(vec3(.60,.52,.42)*.30+lueur*.35)*smoothstep(.60,.96,1.-nv)*smoothstep(-.55,.35,N.z);
       // Du bas de l'étiquette au fond : le verre s'éclaire, et l'arrondi du talon se détache du meuble noir.
-      float t=P.y-decal.y,h=smoothstep(-.1,.7,N.z);c+=h*smoothstep(293.,312.,t)*(lueur*.30+verre*.12)+h*(lueur*.5+vec3(.30,.24,.16))*smoothstep(357.,371.,t);}
+      float t=P.y-decal.y,h=smoothstep(-.1,.7,N.z);c+=h*smoothstep(293.,312.,t)*(lueur*.30+verre*.12)+h*(lueur*.30+vec3(.22,.18,.12))*smoothstep(357.,371.,t);}
     else if(M<2.5){vec3 b=capsule;if(M>1.5){vec4 s=texture(matieres,vec2(T.x*.125,(56.+T.y*128.)/192.));b=mix(b*(.62+.42*s.g*2.),mix(vec3(.93,.70,.36),b*.42,step(.52,capsule.g)),s.r*.92);}
       float e=pow(max(dot(R,L),0.),14.);c=b*(.40+.78*jour)+mix(vec3(1.),b,.55)*(e*.40+studio(R)*.30);c+=mix(vec3(1.),b,.4)*reflets(N,P.y)*.9;if(M>1.5)c=b*1.02+vec3(.05,.035,.02);}
     else if(M<3.5){vec4 s=texture(etiquettes,zone.xy+T*zone.zw);c=s.rgb*(.66+.40*jour)*vec3(1.,.97,.91)*mix(.62,1.,smoothstep(.05,.75,N.z));c+=reflets(N,P.y)*.10;}
@@ -199,8 +201,9 @@ window.CAVE3D = (() => {
     const atlas = document.createElement('canvas'); atlas.width = AW; atlas.height = atlasHaut(m); const pinceau = atlas.getContext('2d');
     const etat = () => { for (let r = 0; r < N; r++) { boutons[r].setAttribute('aria-pressed', String(r === row)); acces?.children[r]?.setAttribute('aria-pressed', String(r === row)); } opts.onShelf?.(row); };
     // Clayette fermée : toute la rangée l'ouvre. Ouverte : seule la planche la referme, les bouteilles restent à toucher.
-    const situe = () => { for (let r = 0; r < N; r++) { const o = ouv[r], L = m.planche[0] / 2, a = projette(m, r, -L, 0, 0, o), b = projette(m, r, L, 0, -m.planche[1], o), haut = r === row ? a[1] - 4 : m.marge[1] + (r ? m.planches[r - 1] + m.planche[1] : m.plafond) + 2, bas = r === row ? b[1] + 22 : b[1] + 8, s = boutons[r].style;
-      s.left = 100 * a[0] / m.width + '%'; s.width = 100 * (b[0] - a[0]) / m.width + '%'; s.top = 100 * haut / m.height + '%'; s.height = 100 * (bas - haut) / m.height + '%'; } };
+    // Le haut d'une zone suit la planche du dessus, pour ne pas prendre les touches des bouteilles sorties.
+    const situe = () => { for (let r = 0; r < N; r++) { const o = ouv[r], L = m.planche[0] / 2, a = projette(m, r, -L, 0, 0, o), b = projette(m, r, L, 0, -m.planche[1], o), dessus = r ? projette(m, r - 1, 0, 0, -m.planche[1], ouv[r - 1])[1] : m.marge[1] + m.plafond, haut = r === row ? a[1] - 4 : dessus + 2, bas = r === row ? b[1] + 22 : b[1] + 8, s = boutons[r].style;
+      s.left = 100 * a[0] / m.width + '%'; s.width = 100 * (b[0] - a[0]) / m.width + '%'; s.top = 100 * haut / m.height + '%'; s.height = 100 * Math.max(0, bas - haut) / m.height + '%'; } };
     const dessine = () => { if (!rendu || fini || !visible) return; rendu.dessine(objets(m, places, ouv), ouv); situe(); };
     const taille = () => { if (!rendu || fini) return; const q = canvas.getBoundingClientRect(); if (q.width < 2) return; const w = Math.round(q.width * Math.min(devicePixelRatio || 1, 3)); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * m.height / m.width); } dessine(); };
     const pas = t => { image1 = 0; if (!visible || fini) return; if (!debut) debut = t; const d = calme ? 1 : Math.min(1, (t - debut) / DUREE), f = d * d * (3 - 2 * d); ouv = de.map((v, i) => v + (vers[i] - v) * f); if (d >= 1) { debut = 0; ouv = vers.slice(); } dessine(); if (d < 1) image1 = requestAnimationFrame(pas); };
