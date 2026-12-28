@@ -54,12 +54,11 @@ nav svg{width:25px;height:25px;fill:transparent;stroke:currentColor;stroke-width
 /* En haut de la page, le meuble entier tient entre les filtres et la barre d'onglets. */
 #cave{container-type:size;padding-top:calc(var(--haut) + 4px);padding-bottom:calc(var(--nav) + 6px)}#cave::after{content:'';display:block;height:20px}
 .cave-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;height:50px}.cave-tete>div{display:flex;align-items:baseline;gap:12px}.cave-tete h1{font-size:32px}
-.rond{flex:none;width:44px;height:44px;border-radius:50%;background:var(--vin);display:grid;place-items:center;transition:background .2s}.rond:active{background:var(--vin2)}.rond svg{width:22px;fill:none;stroke:#fbf5ea;stroke-width:1.7;stroke-linecap:round}
-/* Filtres réunis dans une seule capsule ; la zone à toucher garde 44 pixels de haut. */
-.tri{display:flex;height:44px;margin:0 -20px;padding:0 20px;overflow-x:auto;scrollbar-width:none}.tri::-webkit-scrollbar{display:none}.tri[hidden]{display:none}
-.tri button{flex:1 0 auto;height:44px;padding:4px 0;font-size:14px;color:var(--doux);background:linear-gradient(var(--beige),var(--beige)) center/100% 36px no-repeat}
-.tri button:first-child{border-radius:18px 0 0 18px;clip-path:inset(4px 0 round 18px 0 0 18px)}.tri button:last-child{clip-path:inset(4px 0 round 0 18px 18px 0)}.tri button:only-child{clip-path:inset(4px 0 round 18px)}
-.tri span{display:grid;place-items:center;height:36px;padding:0 14px;border-radius:18px;transition:background .2s,color .2s}.tri [aria-pressed=true] span{background:var(--vin);color:#fbf5ea;font-weight:500}
+.rond{flex:none;width:44px;height:44px;margin-right:-6px;display:grid;place-items:center;transition:opacity .2s}.rond:active{opacity:.5}.rond svg{width:32px;height:32px;padding:7px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--sable);fill:none;stroke:var(--vin);stroke-width:1.6;stroke-linecap:round}
+/* Filtres en texte fin, soulignés d'or comme les liens ; la zone à toucher garde 44 pixels de haut. */
+.tri{display:flex;gap:4px;height:44px;margin:0 -20px;padding:0 10px;overflow-x:auto;scrollbar-width:none}.tri::-webkit-scrollbar{display:none}.tri[hidden]{display:none}
+.tri button{flex:none;height:44px;padding:0 10px;font-size:14px;color:var(--doux)}.tri span{display:block;padding:4px 0 5px;border-bottom:1px solid transparent;white-space:nowrap;transition:color .2s,border-color .2s}
+.tri [aria-pressed=true] span{color:var(--vin);border-color:var(--or)}
 .cave-modele{color:var(--doux);font-size:13px;text-align:center;margin:6px 0 0}
 .cave3d{margin-top:4px}.cave3d [hidden]{display:none!important}.cave3d-inventaire{color:var(--doux);font-size:14px;white-space:nowrap}
 .cave3d-scene{position:relative;left:50%;transform:translateX(-50%);width:calc(100% + 32px);background:var(--ivoire);aspect-ratio:1120/1745;isolation:isolate;overflow:visible}
