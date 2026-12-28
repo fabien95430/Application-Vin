@@ -1,19 +1,9 @@
 // Permet d'ouvrir l'application sans connexion. Changer VERSION à chaque publication.
-const VERSION = 'macave-0.5.6';
+const VERSION = 'macave-0.7.6';
 const CODE = ['./', 'manifest.webmanifest', 'interface/style.css', 'interface/lancement.js', 'interface/interface.js', 'interface/cave-projection.js', 'interface/cave3d.js', 'logique/regles.js', 'donnees/reglages.js', 'donnees/exemples.js', 'donnees/sauvegarde.js', 'donnees/analyses.js'];
 const IMAGES = [
   'interface/img/cave3d/cabinet.webp',
-  'interface/img/cave3d/cabinet-z.png',
-  'interface/img/cave3d/clayette.webp',
-  'interface/img/cave3d/clayette-z.png',
-  'interface/img/cave3d/rouge.webp',
-  'interface/img/cave3d/rouge-z.png',
-  'interface/img/cave3d/blanc.webp',
-  'interface/img/cave3d/blanc-z.png',
-  'interface/img/cave3d/rose.webp',
-  'interface/img/cave3d/rose-z.png',
-  'interface/img/cave3d/effervescent.webp',
-  'interface/img/cave3d/effervescent-z.png',
+  'interface/img/cave3d/matieres.webp',
   'interface/img/type-rouge.webp',
   'interface/img/type-blanc.webp',
   'interface/img/type-rose.webp',
@@ -23,7 +13,6 @@ const IMAGES = [
   'icones/icone-192.png',
   'icones/icone-512.png',
   'interface/img/canevas.webp',
-  'interface/img/cave.webp',
   'interface/img/col-canevas.webp',
   'interface/img/col-croquis.webp',
   'interface/img/col-ebauche.webp',
