@@ -175,11 +175,14 @@ const X = '<button class="ferme" data-a="fermer" aria-label="Fermer"><svg viewBo
 // Popup non modal : son voile est dans l'application, seul moyen de couvrir aussi la zone de l'heure sur iPhone.
 const FOND = ['main', '#barre', 'nav'];
 let retour = null; // élément à reprendre au clavier après la fermeture
-// La fiche est posée à sa place avant de prendre le focus, puis elle glisse. Sinon le navigateur fait défiler toute l'application
-// pour aller la chercher sous l'écran : tout monte, puis redescend.
-const montre = () => { const neuve = !dlg.open; if (neuve) { retour = document.activeElement; dlg.style.animation = 'none'; dlg.show(); } FOND.forEach(q => { $(q).inert = true; }); dlg.focus({ preventScroll: true }); dlg.scrollTop = 0;
-  if (neuve) { dlg.getBoundingClientRect(); dlg.style.animation = ''; $('#app').scrollTop = 0; } };
-dlg.addEventListener('close', () => { if (dlg.open) return; FOND.forEach(q => { $(q).inert = false; }); if (retour?.isConnected) retour.focus({ preventScroll: true }); });
+// La fiche glisse depuis le bas, puis prend le focus une fois en place. Lui donner le focus plus tôt (ce que fait « show ») obligerait
+// le navigateur à faire défiler l'écran pour aller la chercher : tout monterait, puis redescendrait.
+let arrivee = 0;
+const pose = () => { clearTimeout(arrivee); arrivee = 0; dlg.style.transition = ''; if (dlg.open && !dlg.contains(document.activeElement)) dlg.focus({ preventScroll: true }); };
+const montre = () => { const neuve = !dlg.open; if (neuve) { retour = document.activeElement; retour?.blur?.(); dlg.style.transition = 'none'; dlg.style.transform = 'translateY(100%)'; dlg.setAttribute('open', ''); }
+  FOND.forEach(q => { $(q).inert = true; }); dlg.scrollTop = 0;
+  if (neuve) { dlg.getBoundingClientRect(); dlg.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1)'; dlg.style.transform = ''; arrivee = setTimeout(pose, 420); } else if (!arrivee) dlg.focus({ preventScroll: true }); };
+dlg.addEventListener('close', () => { if (dlg.open) return; clearTimeout(arrivee); arrivee = 0; FOND.forEach(q => { $(q).inert = false; }); if (retour?.isConnected) retour.focus({ preventScroll: true }); });
 const ouvre = h => { dlg.classList.remove('fixe'); dlg.innerHTML = X + `<div class="int">${h}</div>`;
   // Popups de même hauteur : les actions se placent en bas.
   const bas = [...dlg.lastChild.children].find(e => e.matches('.btn.large') || e.querySelector(':scope > .btn.large') && e.tagName === 'DIV');
