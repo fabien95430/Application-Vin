@@ -7,7 +7,7 @@ window.CAVEMODELE = {
   centre: 414, plafond: 175, planches: [446, 735, 1024, 1313, 1439, 1566],
   pas: 105.81818181818181, etage: 65.2428394475099,
   rangs: [[6, 5, 1], [6, 5, 1], [6, 5, 1], [6, 5, 1], [5], [5]], fixe: 5,
-  recul: 5000, oeil: 735, sortie: 280,
+  recul: 5000, oeil: 735, sortie: 380,
   planche: [630, 33, 22], axe: 36.5, rayon: 42, capsule: 14, longueur: 330,
   etiquette: [158, 267], retraitGrille: 24
 };

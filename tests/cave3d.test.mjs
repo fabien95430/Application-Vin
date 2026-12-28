@@ -132,3 +132,38 @@ test('volumes de la pile supérieure : marge sous la lampe pour chaque forme pen
   }
  }
 });
+
+test('porte rigide : mêmes coordonnées que la référence ouverte, charnière fixe',()=>{
+ const P=C.PORTE,pt=(a,x,y,z=0)=>C.portePoint(a,x,y,z);
+ for(let i=0;i<=100;i++){const p=pt(i/100,P.L,0);assert.ok(Math.abs(p[0]-502.2)<1e-8&&Math.abs(p[1]-49.2)<1e-8);}
+ const b=pt(1,0,0),f=pt(1,0,0,P.ep);
+ assert.ok(Math.abs(b[0]-546)<1e-7&&Math.abs(b[1]-8.4)<1e-7);
+ assert.ok(Math.abs(f[0]-569.990155986)<1e-6);
+ assert.equal(M.sortie,380);
+ const x=F(M,0,315,0,0,1)[0]*.6;
+ assert.ok(x>502.2&&x<546,'rebord passe devant le montant, sans dépasser le bout de la porte');
+});
+test('la porte ouvre avant la clayette, fermeture de clayette avant celle de porte',()=>{
+ const a=C.mouvement(M,0);
+ for(let t=0;t<=1700;t+=10){a.pas(t);const e=a.etat();if(e.porte<1)assert.ok(e.ouv.every(v=>v===0));}
+ assert.equal(a.etat().porte,1);assert.equal(a.etat().ouv[0],1);
+ a.bascule();let rentree=0,debutPorte=0;
+ for(let t=1710;t<=4050;t+=10){a.pas(t);const e=a.etat();if(!rentree&&e.ouv.every(v=>v===0))rentree=t;if(!debutPorte&&e.porte<1)debutPorte=t;if(e.porte<1)assert.ok(e.ouv.every(v=>v===0));}
+ assert.ok(rentree>=2610&&debutPorte>=rentree);
+ assert.equal(a.etat().porte,0);assert.ok(!a.actif());
+});
+test('interruption et changement de clayette : jamais deux clayettes sorties, reprise sans saut',()=>{
+ const a=C.mouvement(M,-1);a.pas(0);a.pas(400);const p=a.etat().porte;a.suspendre();a.pas(5000);assert.equal(a.etat().porte,p);
+ a.choisir(1);for(let t=5010;t<7500;t+=10)a.pas(t);assert.equal(a.etat().ouv[1],1);
+ a.choisir(2);for(let t=7500;t<9300;t+=10){a.pas(t);assert.ok(a.etat().ouv.filter(v=>v>0).length<=1);}
+ assert.equal(a.etat().ouv[2],1);const snapshot=a.etat(),b=C.mouvement(M,2,snapshot);assert.deepEqual(net(b.etat()),net(snapshot));
+});
+test('réduction des animations : la pose finale et la capacité restent identiques; fond immobile',()=>{
+ const a=C.mouvement(M,0,null,true);a.pas(0);assert.equal(a.etat().porte,1);assert.equal(a.etat().ouv[0],1);
+ a.choisir(M.fixe);a.pas(10);assert.ok(a.etat().ouv.every(v=>v===0));assert.equal(a.etat().row,M.fixe);
+ a.bascule();a.pas(20);assert.equal(a.etat().porte,0);
+});
+test('caisson fixe et quatre textures de porte mis en cache hors connexion',()=>{
+ const sw=readFileSync(new URL('sw.js',racine),'utf8');
+ for(const n of ['caisson-fixe','porte-face','porte-reflet','porte-interieur','porte-tranche']){const f='interface/img/cave3d/'+n+'.webp';assert.ok(existsSync(new URL(f,racine)),f);assert.ok(sw.includes("'"+f+"'"),f);}
+});
