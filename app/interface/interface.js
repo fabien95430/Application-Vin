@@ -97,18 +97,20 @@ function cave() {
   // Affichage simple, quand le téléphone ne sait pas dessiner les volumes.
   const cases = S.NIVEAUX.map((n, r) => `<p class="sous">${nomNiveau(r)}</p><div class="etage">${E.cave.slice(S.debut(r), S.debut(r) + n).map((id, k) => { const i = S.debut(r) + k;
     return `<button class="case ${id ? (filtre && phaseDe(id) !== filtre ? '' : 'ok') : 'vide'} ${neufs.includes(i) ? 'neuf' : ''}" data-a="${id ? 'vin' : 'placer'}" data-v="${id || i}" aria-label="${id ? esc(vins[id].nom) + ' ' + vins[id].mil : `Emplacement libre, ${nomNiveau(r).toLowerCase()}`}">${id ? `<img src="interface/img/col-${demo && X0.vins[id] ? id : 'vierge'}.webp" alt="">` : ''}</button>`; }).join('')}</div>`).join('');
-  $('#cave').innerHTML = `${exemple()}<header class="cave-tete"><div><h1>Cave</h1><p class="cave3d-inventaire">${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}</p></div><button class="rond" data-a="nouveau" aria-label="Ajouter une bouteille"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>
-  <div class="tri" role="group" aria-label="Filtrer les bouteilles" ${tous.length ? '' : 'hidden'}><button data-a="filtre" data-v="" aria-pressed="${!filtre}"><span>Toutes</span></button>${phases.map(x => `<button data-a="filtre" data-v="${x}" aria-pressed="${filtre === x}"><span>${x}</span></button>`).join('')}</div>
+  // Sur une ligne sous le meuble : nombre de bouteilles, filtres et ajout. Toucher le filtre choisi, ou le nombre, remontre tout.
+  const pied = `<div class="cave-pied"><button class="nombre" data-a="filtre" data-v="" aria-pressed="${!filtre}" aria-label="${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}, tout montrer"><b>${tous.length}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.500h4M10.300 2.500v6C8.300 10 7.500 11 7.500 13v8.500h9V13c0-2-.8-3-2.800-4.500v-6M7.500 14.500h9M7.500 18.500h9"/></svg></button>
+  <div class="tri" role="group" aria-label="Filtrer les bouteilles">${phases.map(x => `<button data-a="filtre" data-v="${filtre === x ? '' : x}" aria-pressed="${filtre === x}"><span>${x} <i>${tous.filter(id => phaseDe(id) === x).length}</i></span></button>`).join('')}</div>
+  <button class="rond" data-a="nouveau" aria-label="Ajouter une bouteille"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
+  $('#cave').innerHTML = `${exemple()}<h1 class="cave-titre">Cave</h1>
   <div class="cave3d" id="cave3d"><div class="cave3d-scene"><img class="cave3d-base" src="interface/img/cave3d/caisson-fixe.webp" alt=""><canvas role="img" aria-label="Cave La Sommelière LS117BLACK, cinq clayettes et le bas du meuble"></canvas><div class="cave3d-hits" role="group" aria-label="Clayettes"></div></div>
-  <div class="meuble ${filtre ? 'filtre' : ''}">${cases}</div><div class="cave3d-detail" hidden aria-live="polite"></div></div>
-  <p class="cave-modele">La Sommelière · LS117BLACK</p>
+  <div class="meuble ${filtre ? 'filtre' : ''}">${cases}</div>${pied}<div class="cave3d-detail" hidden aria-live="polite"></div></div>
   ${E.attente.length ? `<p class="sous" style="margin-top:20px">À ranger : ${Object.entries(L.compte(E.attente)).map(([id, n]) => `${n} ${esc(vins[id].nom)}`).join(', ')}. Touchez un emplacement libre pour les placer.</p>` : ''}
   <h2 class="sec">Mes vins</h2>${Object.entries(c).filter(([id]) => !filtre || phaseDe(id) === filtre).map(([id, n]) => `<button class="lig" data-a="vin" data-v="${id}">${img(id)}<span><h3>${esc(vins[id].nom)}</h3><p class="app">${esc(vins[id].app)}, ${vins[id].mil}<br>${phaseDe(id)}</p></span><span class="q" aria-label="${pl(n, 'bouteille')}">${n}</span></button>`).join('') || '<p class="ecart" style="padding-top:6px">Votre cave est vide. Touchez un emplacement ou le bouton + pour ranger votre première bouteille.</p>'}`;
   // Le filtre choisi reste visible quand la rangée dépasse l'écran.
-  const tri = $('#cave .tri'), pris = tri.querySelector('[aria-pressed=true]'); tri.scrollLeft = pris.offsetLeft - tri.offsetLeft - 60;
+  const tri = $('#cave .tri'), pris = tri.querySelector('[aria-pressed=true]'); if (pris) tri.scrollLeft = pris.offsetLeft - tri.offsetLeft - 40;
   const host = $('#cave3d'), detail = host.querySelector('.cave3d-detail');
-  // Hauteur prise au-dessus du meuble : le reste de l'écran lui revient, pour le voir en entier sans défiler.
-  $('#cave').style.setProperty('--entete', host.offsetTop - parseFloat(getComputedStyle($('#cave')).paddingTop) + 'px');
+  // Hauteur prise par le titre et la ligne du dessous : le reste de l'écran lui revient, pour le voir en entier sans défiler.
+  $('#cave').style.setProperty('--entete', host.offsetTop - parseFloat(getComputedStyle($('#cave')).paddingTop) + host.querySelector('.cave-pied').offsetHeight + 'px');
   const afficheClayette = r => {
     clayette = r; detail.hidden = r < 0; if (r < 0) { detail.innerHTML = ''; return; }
     const d0=S.debut(r), places=E.cave.slice(d0,d0+S.NIVEAUX[r]);
