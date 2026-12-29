@@ -127,3 +127,8 @@ label{display:block;font-size:14px;color:var(--doux);margin-top:14px}input,selec
 .clavier label:has(+.cache:focus-visible){outline:2px solid var(--or);outline-offset:3px}
 .rien{display:grid;justify-items:center;text-align:center;gap:14px;padding-top:26px}.rien .b{height:min(44vh,340px);width:auto;filter:drop-shadow(0 12px 10px rgba(66,32,16,.28))}.rien h2{font-size:22px;margin-top:8px}.rien p{color:var(--doux);max-width:30ch}
 .photo{aspect-ratio:3/10;object-fit:contain;mix-blend-mode:multiply;filter:none!important}.vraie{display:block;width:100%;height:auto;margin-top:16px;border-radius:14px;box-shadow:0 0 0 1px var(--sable)}
+/* photo et rangement */
+label.btn{display:flex;margin-top:14px;cursor:pointer;color:var(--vin)}label.btn svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}#lu:empty{display:none}.encours .btn{opacity:.5;pointer-events:none}#fcode{padding-bottom:18px;border-bottom:1px solid var(--sable)}
+.rhaut{flex:none;padding:24px 24px 6px}.niveau{display:grid;grid-template-columns:1fr auto;align-items:center;padding:4px 0 14px;border-bottom:3px solid #c78f55}.niveau h3{font-size:17px}.niveau span.sous{min-height:44px;display:flex;align-items:center;margin:0}
+.rang{grid-column:1/-1;display:flex;justify-content:center;gap:6px}.trou{width:46px;height:44px;display:grid;place-items:center}.trou::before{content:'';width:36px;height:36px;border-radius:50%;border:1px dashed var(--or)}.trou.pris{cursor:default}.trou.pris::before{border:0;background:var(--sable)}.trou[aria-pressed=true]::before{border:3px solid var(--or);background:var(--vin)}
+#rcompte{margin:0 0 10px;text-align:center}
