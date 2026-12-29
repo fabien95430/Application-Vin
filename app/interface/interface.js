@@ -101,7 +101,7 @@ function cave() {
   const pied = `<div class="cave-pied"><button class="nombre" data-a="filtre" data-v="" aria-pressed="${!filtre}" aria-label="${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}, tout montrer"><b>${tous.length}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.500h4M10.300 2.500v6C8.300 10 7.500 11 7.500 13v8.500h9V13c0-2-.8-3-2.800-4.500v-6M7.500 14.500h9M7.500 18.500h9"/></svg></button>
   <div class="tri" role="group" aria-label="Filtrer les bouteilles">${phases.map(x => `<button data-a="filtre" data-v="${filtre === x ? '' : x}" aria-pressed="${filtre === x}"><span>${x} <i>${tous.filter(id => phaseDe(id) === x).length}</i></span></button>`).join('')}</div>
   <button class="rond" data-a="nouveau" aria-label="Ajouter une bouteille"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
-  $('#cave').innerHTML = `${exemple()}<h1 class="cave-titre">Cave</h1>
+  $('#cave').innerHTML = `${exemple()}<h1 class="cave-titre">Ma Cave</h1>
   <div class="cave3d" id="cave3d"><div class="cave3d-scene"><img class="cave3d-base" src="interface/img/cave3d/caisson-fixe.webp" alt=""><canvas role="img" aria-label="Cave La Sommelière LS117BLACK, cinq clayettes et le bas du meuble"></canvas><div class="cave3d-hits" role="group" aria-label="Clayettes"></div></div>
   <div class="meuble ${filtre ? 'filtre' : ''}">${cases}</div>${pied}<div class="cave3d-detail" hidden aria-live="polite"></div></div>
   ${E.attente.length ? `<p class="sous" style="margin-top:20px">À ranger : ${Object.entries(L.compte(E.attente)).map(([id, n]) => `${n} ${esc(vins[id].nom)}`).join(', ')}. Touchez un emplacement libre pour les placer.</p>` : ''}
@@ -165,7 +165,10 @@ function stats() {
   $('#stats').innerHTML = h;
 }
 const rendre = () => { achats(); cave(); gouts(); stats(); return garde(); };
-const va = n => { vue = n; montreCave(); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
+// La zone de l'heure suit le bandeau bordeaux tant qu'il est à l'écran.
+const bandeau = () => document.documentElement.classList.toggle('bandeau', vue === 'cave' && $('#cave').scrollTop < 60);
+$('#cave').addEventListener('scroll', bandeau, { passive: true });
+const va = n => { vue = n; bandeau(); montreCave(); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
 // Application installée : iOS peut annoncer une hauteur trop courte alors que la page passe sous l'heure.
 // La marge du haut n'existe que dans ce cas ; on prend alors la hauteur réelle de l'écran.
 const ecran = () => { const t = document.createElement('div'); t.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)'; document.body.append(t); const haut = t.offsetHeight; t.remove();
