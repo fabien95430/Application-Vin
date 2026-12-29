@@ -25,3 +25,13 @@ test('la période de dégustation fonctionne avec ou sans année d’apogée', (
   assert.equal(L.phase([2020, null, 2035], 2026), 'Prêt à boire');
   assert.equal(L.phase([2010, 2012, 2020], 2026), 'Passé');
 });
+test('à table : mes plats passent avant la suggestion, qui suit cépage, appellation, région puis couleur', () => {
+  const v = x => ({ couleur: 'Rouge', app: '', region: '', cepages: [], ...x }), un = x => L.plats(v(x))[0];
+  assert.deepEqual(net(L.plats(v({ plats: 'pizza, , lasagnes ' }))), ['pizza', 'lasagnes']);
+  assert.equal(un({ cepages: [['Cabernet franc', 20], ['Merlot', 80]] }), 'Magret de canard');
+  assert.equal(un({ app: 'Saint-Émilion Grand Cru', region: 'Bordeaux' }), 'Magret de canard');
+  assert.equal(un({ region: 'Bourgogne' }), 'Poulet rôti');
+  assert.equal(un({ app: 'Sauternes', couleur: 'Blanc', cepages: [['Sauvignon', 60]] }), 'Foie gras');
+  assert.equal(un({ app: 'Appellation non précisée', region: 'Non précisée' }), 'Viande rouge');
+  for (const c of ['Blanc', 'Rosé', 'Effervescent']) assert.equal(L.plats(v({ couleur: c })).length, 3);
+});
