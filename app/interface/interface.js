@@ -214,7 +214,7 @@ function fiche(id) {
   ficheDe = id; sujet = vue !== 'achats' && q ? 'garde' : v.gout ? 'gout' : 'notes';
   const modifier = E.vins[id] ? `<button class="lien" data-a="modifier" data-v="${id}">Modifier la fiche</button>` : '';
   const actions = o ? (E.liste.includes(id) ? `<button class="btn creux large" data-a="oter" data-v="${id}">Supprimer de ma liste</button>` : `<button class="btn large" data-a="ajouter" data-v="${id}">Ajouter à ma liste</button>`) + `<div><button class="lien" data-a="capture" data-v="${id}">Voir la capture Veepee</button>${modifier}</div>`
-    : q ? `<button class="btn large" data-a="boire" data-v="${id}">Retirer une bouteille</button><div><button class="lien" data-a="remettre" data-v="${id}">Ajouter une bouteille</button>${modifier}</div>` : modifier && `<div>${modifier}</div>`;
+    : q ? `<div class="duo"><button class="btn" data-a="boire" data-v="${id}">Retirer une bouteille</button><button class="btn creux" data-a="remettre" data-v="${id}">Ajouter une bouteille</button></div>${modifier && `<div>${modifier}</div>`}` : modifier && `<div>${modifier}</div>`;
   dlg.classList.add('fixe');
   dlg.innerHTML = X + `<header class="fhaut">${img(id)}<div><h2>${esc(v.nom)}</h2><p class="app">${esc(v.app)}, ${v.mil}</p>${o ? `<p class="prix"><b>${eur(L.unitaire(o))}</b> <span>la bouteille, lot de ${o.lot}</span></p>` : ''}</div></header>
   <div class="onglets2 trois">${[['gout', 'Goût'], ['notes', 'Notes'], ['garde', 'Garde']].map(([k, n]) => `<button data-a="sujet" data-v="${k}">${n}</button>`).join('')}</div><div class="corps"></div>${actions ? `<footer>${actions}</footer>` : ''}`;
