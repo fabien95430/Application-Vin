@@ -26,6 +26,7 @@ window.SAUVEGARDE = (() => {
     if (axes.every(a => a[1] !== null)) r.gout = Object.fromEntries(axes);
     r.cepages = liste(v.cepages).filter(c => Array.isArray(c) && texte(c[0])).map(c => [texte(c[0], 60), nombre(c[1], 0, 100) || 0]);
     r.aromes = liste(v.aromes).map(a => texte(a, 60)).filter(Boolean);
+    if (texte(v.plats).trim()) r.plats = texte(v.plats).trim();
     if (/^\.\.\/analyses\/[a-z0-9-]+\/bouteilles\/[\w-]+\.(webp|jpe?g|png)$/i.test(v.photo)) r.photo = v.photo;
     return r;
   };
