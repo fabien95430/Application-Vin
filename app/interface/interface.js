@@ -220,38 +220,34 @@ const opt = (l, x) => l.map(o => `<option ${o === x ? 'selected' : ''}>${o}</opt
 // B : la fiche en cours de saisie. Rien n'entre en cave avant « Ranger ici ».
 let edite = null, B = null, photo = null; // photo : en attente du code personnel
 const neuve = () => ({ nom: '', mil: '', app: '', couleur: 'Rouge', region: '', prix: '', q: 1, deb: '', fin: '', plats: '', plus: false, lu: '' });
-const verre = (h, flacon = '') => { dlg.className = 'verre'; dlg.innerHTML = `${flacon && `<div class="flacon" id="flacon">${flacon}</div>`}<div class="vint${flacon ? ' avec' : ''}">${h}</div>`; montre(); };
+// Même hauteur à chaque étape : seul le milieu défile, le nom reste en haut et les boutons en bas.
+const verre = (vin, tete, h, pied, form = false) => { const t = form ? 'form id="f"' : 'div'; dlg.className = 'verre'; dlg.innerHTML = `<div class="flacon" id="flacon">${dessin(vin)}</div>${VX}<${t} class="vint"><div class="vhaut">${tete}</div><div class="vmil">${h}</div><div class="vpied">${pied}</div></${t.split(' ')[0]}>`; montre(); };
 const VX = '<button class="ferme" data-a="abandon" aria-label="Fermer"><svg viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15"/></svg></button>';
 const surCave = () => { if (vue !== 'cave') va('cave'); $('#cave').scrollTop = 0; };
 const formulaire = (i, id = null) => { enCours = i; edite = id;
   if (id) { const v = V()[id], val = x => x == null || /non précisée/.test(x) ? '' : String(x); B = { ...neuve(), nom: v.nom, mil: v.mil, app: val(v.app), couleur: v.couleur, region: val(v.region), prix: E.prix[id] != null ? String(E.prix[id]).replace('.', ',') : '', deb: v.garde?.[0] || '', fin: v.garde?.[2] || '', plats: val(v.plats), plus: true }; return saisir(); }
   surCave(); if (B) return saisir(); B = neuve(); if (demo) return saisir();
-  verre(`${VX}<div class="vhaut"><h2>Ajouter un vin</h2><p class="app">${i != null ? `${nomNiveau(S.place(i).niveau)}, place ${S.place(i).rang + 1}` : 'Photographiez l’étiquette, la fiche se remplit.'}</p></div>
-  ${E.attente.length && i != null ? `<p class="vnom">Déjà en attente</p>${Object.keys(L.compte(E.attente)).map(k => `<button class="vlig" data-a="ranger" data-v="${k}"><span>${esc(V()[k].nom)} ${V()[k].mil}</span><u>Placer</u></button>`).join('')}` : ''}
-  ${blocPhoto('Prendre une photo')}<button class="vlien" data-a="main">Saisir à la main</button>`, dessin({ couleur: 'Rouge' })); };
-// L'iPhone propose l'appareil photo ou la photothèque.
-const blocPhoto = nom => `<div id="photo"><label class="go" for="fphoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>${nom}</label><input type="file" id="fphoto" accept="image/*" class="cache" aria-label="Photo de l’étiquette"><p id="lu" role="status"></p>
-  <form id="fcode" hidden><label for="code">Code personnel<input id="code" type="password" autocomplete="off" required></label><button class="go">Lire la photo</button></form></div>`;
+  verre({ couleur: 'Rouge' }, `<h2>Ajouter un vin</h2><p class="app">${i != null ? `${nomNiveau(S.place(i).niveau)}, place ${S.place(i).rang + 1}` : 'Photographiez l’étiquette, la fiche se remplit.'}</p>`, `${E.attente.length && i != null ? `<p class="vnom">Déjà en attente</p>${Object.keys(L.compte(E.attente)).map(k => `<button class="vlig" data-a="ranger" data-v="${k}"><span>${esc(V()[k].nom)} ${V()[k].mil}</span><u>Placer</u></button>`).join('')}` : ''}
+  <p id="lu" role="status"></p><form id="fcode" hidden><label for="code">Code personnel<input id="code" type="password" autocomplete="off" required></label></form>`, `<div id="photo"><label class="go" for="fphoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>Prendre une photo</label><input type="file" id="fphoto" accept="image/*" class="cache" aria-label="Photo de l’étiquette"></div><button class="go" id="bcode" form="fcode" hidden>Lire la photo</button><button class="vlien" data-a="main">Saisir à la main</button>`); };
 const champ = (id, nom, attr, x) => `<label for="${id}">${nom}<input id="${id}" autocomplete="off" ${attr} value="${esc(x)}"></label>`;
 const ANNEE = 'inputmode="numeric" pattern="(19|20)[0-9]{2}" maxlength="4"';
 const saisir = () => { const b = B;
-  verre(`${VX}<form id="f"><div class="vhaut"><textarea id="fnom" required maxlength="120" rows="1" aria-label="Nom du vin" placeholder="Nom du vin" autocomplete="off">${esc(b.nom)}</textarea><input id="fapp" class="app" maxlength="120" aria-label="Appellation" placeholder="Appellation" autocomplete="off" value="${esc(b.app)}"></div>
-  <p id="lu" role="status">${esc(b.lu)}</p>
+  verre(b, `<textarea id="fnom" required maxlength="120" rows="1" aria-label="Nom du vin" placeholder="Nom du vin" autocomplete="off">${esc(b.nom)}</textarea><input id="fapp" class="app" maxlength="120" aria-label="Appellation" placeholder="Appellation" autocomplete="off" value="${esc(b.app)}">`, `<p id="lu" role="status">${esc(b.lu)}</p>
   <div class="vtrois">${champ('fmil', 'Millésime', `${ANNEE} title="Quatre chiffres, par exemple 2020" required placeholder="Année"`, b.mil)}
   ${edite ? '' : `<div class="vq"><span id="lq">Quantité</span><div><button type="button" data-a="moins" aria-label="Une bouteille de moins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><output id="fq" aria-labelledby="lq">${b.q}</output><button type="button" data-a="plus" aria-label="Une bouteille de plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>`}
   ${champ('fprix', 'Prix (€)', 'inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" title="Par exemple 12,50" placeholder="Ajouter"', b.prix)}</div>
   <div id="details" ${b.plus ? '' : 'hidden'}><div class="vdeux"><label for="fcoul">Couleur<select id="fcoul">${opt(['Rouge', 'Blanc', 'Rosé', 'Effervescent'], b.couleur)}</select></label><label for="freg">Région<select id="freg"><option value="">Non précisée</option>${opt(REGIONS, b.region)}</select></label>
   ${champ('fdeb', 'À boire dès', `${ANNEE} title="Une année, par exemple 2027" placeholder="Année"`, b.deb)}${champ('ffin', 'À boire avant', `${ANNEE} title="Une année, par exemple 2034" placeholder="Année"`, b.fin)}</div>
   ${edite ? champ('fplats', 'À table', `maxlength="120" placeholder="${esc(L.plats({ ...V()[edite], plats: '' }).join(', '))}"`, b.plats) : ''}</div>
-  ${b.plus ? '' : '<button type="button" class="vlien" data-a="details">Couleur, région, à boire</button>'}<p id="ferr" role="alert"></p>
-  <button class="go">${edite ? 'Enregistrer la fiche' : 'Choisir la clayette'}</button></form>`, dessin(b)); hauteurNom(); };
+`, `<p id="ferr" role="alert"></p><button class="go">${edite ? 'Enregistrer la fiche' : 'Choisir la clayette'}</button>${b.plus ? '' : '<button type="button" class="vlien" data-a="details">Couleur, région, à boire</button>'}`, true); hauteurNom(); };
 const hauteurNom = () => { const t = $('#fnom'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 // Recopie l'écran dans B, pour retrouver la saisie après le choix de la clayette ou une fermeture.
 const retiens = () => { if (B && $('#f')) for (const [k, i] of [['nom', 'fnom'], ['mil', 'fmil'], ['app', 'fapp'], ['couleur', 'fcoul'], ['region', 'freg'], ['prix', 'fprix'], ['deb', 'fdeb'], ['fin', 'ffin'], ['plats', 'fplats']]) if ($('#' + i)) B[k] = $('#' + i).value.replace(/\s+/g, ' ').trim(); };
 const ditPhoto = (m, encours = false) => { $('#lu').textContent = m; $('#photo').classList.toggle('encours', encours); dlg.classList.toggle('lecture', encours); $('#fphoto').disabled = encours; };
-const demandeCode = m => { ditPhoto(m); $('#fcode').hidden = false; $('#code').value = ''; $('#code').focus({ preventScroll: true }); };
+const montreCode = oui => { $('#fcode').hidden = $('#bcode').hidden = !oui; $('#photo').hidden = oui; };
+const demandeCode = m => { ditPhoto(m); montreCode(true); $('#code').value = ''; $('#code').focus({ preventScroll: true }); };
 const litPhoto = async () => { const zone = $('#photo'), T = window.ETIQUETTE; if (!photo || !zone) return; if (!T.code()) return demandeCode('Entrez le code choisi dans Supabase. Il sera demandé une seule fois.');
-  $('#fcode').hidden = true; ditPhoto('Lecture de l’étiquette…', true);
+  montreCode(false); ditPhoto('Lecture de l’étiquette…', true);
   try { const v = await T.lis(await T.reduit(photo), R.etiquette, REGIONS); if (!zone.isConnected || !dlg.open) return; photo = null;
     const vides = [[v.nom, 'le nom'], [v.mil, 'le millésime'], [v.app, 'l’appellation'], [v.couleur, 'la couleur'], [v.region, 'la région']].filter(x => !x[0]).map(x => x[1]);
     B = { ...neuve(), nom: v.nom, mil: v.mil || '', app: v.app, couleur: v.couleur || 'Rouge', region: v.region, plus: !v.couleur || !v.region, lu: vides.length ? `À vérifier, non lu : ${vides.join(', ')}.` : 'Étiquette lue. Vérifiez avant de ranger.' }; saisir(); }
@@ -262,10 +258,12 @@ const libresDe = r => [...Array(S.NIVEAUX[r]).keys()].map(k => S.debut(r) + k).f
 const niveaux = () => S.NIVEAUX.map((_, r) => P.choix.filter(i => S.place(i).niveau === r).length);
 const lieu = r => r === S.NIVEAUX.length - 1 ? 'en bas du meuble' : `sur la clayette ${r + 1}`;
 const ouRange = () => { const l = niveaux().map((n, r) => [n, r]).filter(x => x[0]), reste = P.n - P.choix.length;
+  // Au-delà de deux niveaux, une phrase courte : le détail se voit dans la cave.
+  if (l.length > 2) return `${pl(P.choix.length, 'bouteille')} sur les niveaux ${new Intl.ListFormat('fr').format(l.map(([, r]) => r === S.NIVEAUX.length - 1 ? 'bas' : String(r + 1)))}${reste ? `, ${reste} à ranger plus tard` : ''}`;
   return [...l.map(([n, r], k) => `${k ? n : pl(n, 'bouteille')} ${lieu(r)}`), ...(reste ? [`${reste} à ranger plus tard`] : [])].join(', '); };
 const choisir = () => { surCave(); filtre = null; const n = niveaux();
-  verre(`<p class="vou" role="status">${ouRange()}</p><div class="cap" role="group" aria-label="Clayette">${n.map((k, r) => `<button data-a="clayette" data-v="${r}" aria-pressed="${k > 0}" ${libresDe(r).length ? '' : 'disabled'} aria-label="${nomNiveau(r)}${libresDe(r).length ? '' : ', complet'}">${r === n.length - 1 ? 'Bas' : r + 1}</button>`).join('')}</div>
-  <button class="go" data-a="rangerici">Ranger ici</button><button class="vlien" data-a="${P.id ? 'fermer' : 'retour'}">${P.id ? 'Annuler' : 'Revenir à la fiche'}</button>`);
+  const v = P.id ? V()[P.id] : B;
+  verre(v, `<h2>${esc(v.nom)}</h2><p class="app vou" role="status">${ouRange()}</p>`, `<div class="cap" role="group" aria-label="Clayette">${n.map((k, r) => `<button data-a="clayette" data-v="${r}" aria-pressed="${k > 0}" ${libresDe(r).length ? '' : 'disabled'} aria-label="${nomNiveau(r)}${libresDe(r).length ? '' : ', complet'}">${r === n.length - 1 ? 'Bas' : r + 1}</button>`).join('')}</div>`, `<button class="go" data-a="rangerici">Ranger ici</button><button class="vlien" data-a="${P.id ? 'fermer' : 'retour'}">${P.id ? 'Annuler' : 'Revenir à la fiche'}</button>`);
   apercu = P.cave.map((x, i) => P.choix.includes(i) ? P.id || NOUVEAU : x); clayette = P.r; cave(); degage(); };
 // La clayette choisie reste visible au-dessus du panneau.
 const degage = () => { const c = $('#cave canvas'), q = c?.getBoundingClientRect(), M = window.CAVEMODELE; if (!q?.height || P.r < 0) return;
@@ -333,14 +331,14 @@ const A = {
   oterref: v => { E.references = D.references.filter((_, i) => i !== +v); dlg.close(); if (rendre()) dit('Vin retiré de vos références'); },
   modifier: v => formulaire(null, v), rangement: deplacer, main: () => saisir(),
   abandon: () => { B = edite = photo = null; dlg.close(); }, retour: () => { apercu = null; clayette = -1; cave(); $('#cave').scrollTop = 0; saisir(); },
-  details: (_, b) => { B.plus = true; $('#details').hidden = false; b.remove(); $('#fcoul').focus({ preventScroll: true }); },
+  details: (_, b) => { B.plus = true; $('#details').hidden = false; b.remove(); $('#details').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('#fcoul').focus({ preventScroll: true }); },
   moins: () => { B.q = Math.max(1, B.q - 1); $('#fq').textContent = B.q; }, plus: () => { B.q = Math.min(48, B.q + 1); $('#fq').textContent = B.q; },
   clayette: v => { P.r = +v; P.choix = L.toutIci(P.choix, libresDe(P.r), P.n); choisir(); $(`.cap [data-v="${v}"]`).focus({ preventScroll: true }); },
   rangerici: () => { const ou = ouRange(); let id = P.id; apercu = null;
     if (id) { const x = L.range(E.cave, E.attente, id, P.choix); E.cave = x.cave; E.attente = x.attente; }
     else { const d = donneesB(), pr = parseFloat(B.prix.replace(',', '.')); id = trouve(d); if (d.garde && !E.vins[id]?.garde && E.vins[id]) E.vins[id].garde = d.garde; if (!isNaN(pr)) E.prix[id] = pr;
       E.cave = E.cave.map((x, i) => P.choix.includes(i) ? id : x); for (let k = P.choix.length; k < P.n; k++) E.attente.push(id); E.histo.unshift({ t: 'ajout', vin: id, n: P.n, date: jour() }); B = null; }
-    dlg.close(); if (rendre()) { dit(ou); navigator.storage?.persist?.().catch(() => {}); } },
+    dlg.close(); const ok = rendre(); $('#cave').scrollTop = 0; if (ok) { dit(ou); navigator.storage?.persist?.().catch(() => {}); } },
   demo: v => { clayette = -1; demo = !!v; E = demo ? JSON.parse(JSON.stringify({ ...S.vide(R.criteres), ...X0.etat, cave: S.enPlaces(X0.etat.cave) })) : lit(); filtre = null; tri = 'note'; rendre(); document.querySelectorAll('.vue').forEach(x => { x.scrollTop = 0; }); },
   exporter: async () => { const j = jour(), nom = `ma-cave-${j}.json`, avant = E.exporte; E.exporte = j; const f = new File([S.enFichier(E, j)], nom, { type: 'application/json' });
     try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }); else { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); } rendre(); dit('Copie prête'); }
@@ -378,7 +376,7 @@ document.addEventListener('submit', e => { e.preventDefault();
     if (!saisie && D.references.some((y, i) => i !== place && memeVin(y, r))) { $('#rnom').setCustomValidity('Ce vin est déjà dans vos références.'); $('#rnom').reportValidity(); $('#rnom').oninput = q => q.target.setCustomValidity(''); return; }
     return poseRef({ ...r, gout: Object.fromEntries(L.AXES.map(([k]) => [k, +$('#r-' + k).value])) }); }
   retiens(); const d = donneesB(), pr = parseFloat(B.prix.replace(',', '.')); if (!d.nom) { $('#ferr').textContent = 'Indiquez le nom du vin.'; return; }
-  if (!!B.deb !== !!B.fin || +B.deb > +B.fin) { $('#details').hidden = false; $('#ferr').textContent = 'Indiquez les deux années de dégustation, la première avant la seconde.'; return; }
+  if (!!B.deb !== !!B.fin || +B.deb > +B.fin) { $('#details').hidden = false; $('#fdeb').scrollIntoView({ block: 'center' }); $('#ferr').textContent = 'Indiquez les deux années de dégustation, la première avant la seconde.'; return; }
   if (!edite) return nouveauRang(B.q);
   const v = E.vins[edite], deb = +B.deb, fin = +B.fin; Object.assign(v, { nom: d.nom, mil: d.mil, app: d.app || 'Appellation non précisée', region: d.region || 'Non précisée', couleur: d.couleur }); if (d.garde) v.garde = [deb, v.garde?.[1] >= deb && v.garde?.[1] <= fin ? v.garde[1] : null, fin]; else delete v.garde;
   if (B.plats) v.plats = B.plats; else delete v.plats;
