@@ -1,5 +1,5 @@
 // Fonction Edge « lire-etiquette » (Supabase) : lit l'étiquette d'une bouteille sur une photo.
-// Appelée par le bouton « Remplir avec une photo ». Rien n'est enregistré : ni la photo, ni la réponse, ni la cave.
+// Appelée par le bouton « Prendre une photo ». Rien n'est enregistré : ni la photo, ni la réponse, ni la cave.
 // Secrets Supabase requis : MACAVE_OPENAI_KEY (clé OpenAI réservée au vin) et MACAVE_CODE (code personnel, 12 caractères au moins).
 // « Verify JWT » désactivé : la fonction vérifie elle-même le code personnel.
 const ORIGINE = 'https://fabien95430.github.io';

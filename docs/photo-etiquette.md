@@ -1,6 +1,6 @@
 # Remplir une fiche avec une photo
 
-« Ajouter une bouteille », puis « Remplir avec une photo ». La photo est réduite sur le téléphone (ce qui retire aussi le lieu de prise de vue), envoyée à la fonction Supabase `lire-etiquette`, puis lue par OpenAI. Le formulaire se remplit et reste à vérifier : rien n'entre en cave sans validation. Ce qui n'est pas lu reste vide ou inchangé.
+« + » sous la cave, puis « Prendre une photo ». La photo est réduite sur le téléphone (ce qui retire aussi le lieu de prise de vue), envoyée à la fonction Supabase `lire-etiquette`, puis lue par OpenAI. Le formulaire se remplit et reste à vérifier : rien n'entre en cave sans validation. Ce qui n'est pas lu est signalé.
 
 La cave, les prix et les notes ne sont jamais envoyés. La fonction n'enregistre rien et demande à OpenAI de ne pas conserver la réponse (`store: false`).
 

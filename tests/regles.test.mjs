@@ -36,8 +36,7 @@ test('à table : mes plats passent avant la suggestion, qui suit cépage, appell
   for (const c of ['Blanc', 'Rosé', 'Effervescent']) assert.equal(L.plats(v({ couleur: c })).length, 3);
 });
 test('ranger un vin déplace ses bouteilles sans toucher aux autres', () => {
-  const { bascule, toutIci, range } = charge('logique/regles.js').LOGIQUE;
-  assert.deepEqual(net(bascule([1, 2], 1, 2)), [2]); assert.deepEqual(net(bascule([1, 2], 5, 2)), [2, 5]);
+  const { toutIci, range } = charge('logique/regles.js').LOGIQUE;
   assert.deepEqual(net(toutIci([0, 1, 2], [6, 7], 3)), [0, 6, 7]); assert.deepEqual(net(toutIci([0, 6], [6, 7, 8], 2)), [6, 7]);
   assert.deepEqual(net(range(['a', 'b', null, 'a'], ['a', 'b'], 'a', [2, 3])), { cave: [null, 'b', 'a', 'a'], attente: ['b', 'a'] });
   assert.deepEqual(net(range(['a', 'b'], [], 'a', [1])), { cave: [null, 'b'], attente: ['a'] }, 'une place prise reste à son vin');

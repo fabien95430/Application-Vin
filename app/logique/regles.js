@@ -40,12 +40,10 @@ window.LOGIQUE = (() => {
     const cle = (v.couleur === 'Blanc' && regles[0][0].test(simple(v.app)) && 'liquoreux') || [cepage, v.app, v.region].map(simple).map(t => t && regles.find(([r]) => r.test(t))?.[1]).find(Boolean);
     return ACCORDS[cle || v.couleur] || ACCORDS.Rouge; };
   const compte = l => l.reduce((m, x) => (x && (m[x] = (m[x] || 0) + 1), m), {});
-  // Choix des places d'un vin. Toucher une place prise la libère ; quand toutes les bouteilles sont placées, la plus ancienne change de place.
-  const bascule = (choix, i, max) => choix.includes(i) ? choix.filter(x => x !== i) : [...choix, i].slice(-max);
   // Met le plus de bouteilles possible sur un niveau ; celles qui n'y tiennent pas gardent leur place.
   const toutIci = (choix, places, max) => { const ici = places.slice(0, max); return [...choix.filter(i => !ici.includes(i)).slice(0, max - ici.length), ...ici]; };
   // Déplace un vin sur ses places choisies. Les autres vins ne bougent pas ; le surplus attend d'être rangé.
   const range = (cave, attente, id, choix) => { const n = [...cave, ...attente].filter(x => x === id).length, pris = choix.filter(i => !cave[i] || cave[i] === id).slice(0, n);
     return { cave: cave.map((x, i) => pris.includes(i) ? id : x === id ? null : x), attente: [...attente.filter(x => x !== id), ...Array(n - pris.length).fill(id)] }; };
-  return { bascule, toutIci, range, AXES, unitaire, motifsRejet, parNote, profil, ecart, ressemblance, phase, plats, compte };
+  return { toutIci, range, AXES, unitaire, motifsRejet, parNote, profil, ecart, ressemblance, phase, plats, compte };
 })();
