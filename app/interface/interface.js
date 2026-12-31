@@ -158,8 +158,10 @@ function stats() {
   $('#stats').innerHTML = h;
 }
 const rendre = () => { achats(); cave(); gouts(); stats(); return garde(); };
-// La zone de l'heure suit le bandeau bordeaux tant qu'il est à l'écran.
-const bandeau = () => document.documentElement.classList.toggle('bandeau', vue === 'cave' && $('#cave').scrollTop < 60);
+// Page Cave : la zone de l'heure reste bordeaux. Dès qu'on défile, un bandeau fixe la couvre ; il prend le filet doré quand celui du titre l'atteint.
+const bandeau = () => { const cave = vue === 'cave', s = $('#cave').scrollTop, t = $('.cave-titre'), h = $('#haut');
+  document.documentElement.classList.toggle('bandeau', cave); h.classList.toggle('on', cave && s > 2);
+  h.classList.toggle('filet', cave && !!t && t.offsetTop + t.offsetHeight + 64 - s <= h.offsetHeight); };
 $('#cave').addEventListener('scroll', bandeau, { passive: true });
 const va = n => { vue = n; bandeau(); montreCave(); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
 // Application installée : iOS peut annoncer une hauteur trop courte alors que la page passe sous l'heure.
