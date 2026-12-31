@@ -83,7 +83,7 @@ const nomNiveau = r => r === S.NIVEAUX.length - 1 ? 'Bas du meuble' : `Clayette 
 let accueil = true;
 const montreCave = () => sceneCave?.visible(vue === 'cave' && !accueil);
 const ouverture = () => { accueil = true; $('#cave').scrollTop = 0; va(Object.keys(E.vins).length || demo ? 'cave' : 'achats');
-  window.LANCEMENT.joue({ cave: vue === 'cave', prepare: () => sceneCave?.visible(true, true), prete: () => !sceneCave || sceneCave.prete(), porte: () => { accueil = false; montreCave(); } }); };
+  window.LANCEMENT.joue({ cave: vue === 'cave', prepare: () => sceneCave?.visible(true, true), prete: () => !sceneCave || sceneCave.prete(), porte: () => { accueil = false; montreCave(); if (illisible) { illisible = false; setTimeout(() => dit('Données illisibles : une copie a été mise de côté'), 1200); } } }); };
 function cave() {
   reprisePorte=sceneCave?.state?.()??reprisePorte; sceneCave?.dispose(); sceneCave = null;
   const vins = V(), tous = [...E.cave, ...E.attente].filter(Boolean), c = L.compte(tous), libre = E.cave.filter(x => !x).length;
@@ -331,5 +331,5 @@ document.addEventListener('submit', e => { e.preventDefault();
   const n = Math.max(1, Math.min(48, +g('fq') || 1)), id = trouve(d); if (E.vins[id] && d.garde && !E.vins[id].garde) E.vins[id].garde = d.garde; if (!isNaN(pr)) E.prix[id] = pr;
   let r = n, pre = []; if (enCours != null && !E.cave[enCours]) { E.cave[enCours] = id; pre = [enCours]; r--; } poser(id, r); neufs = [...pre, ...neufs];
   E.histo.unshift({ t: 'ajout', vin: id, n, date: jour() }); filtre = null; dlg.close(); if (rendre()) { dit(`${pl(n, 'bouteille')} en cave`); navigator.storage?.persist?.().catch(() => {}); } });
-rendre(); if (illisible) setTimeout(() => dit('Données illisibles : une copie a été mise de côté'), 6500); ouverture(); relis();
+rendre(); ouverture(); relis();
 }
