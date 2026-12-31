@@ -79,11 +79,11 @@ const etiquette = (id, v) => { const base = { lignes: lignesNom(String(v.nom || 
   if (v.photo) return { ...base, src: v.photo, zone: [.17, .51, .66, .30] };
   return demo && X0.vins[id] ? { ...base, src: `interface/img/${id}.webp`, zone: [.155, ['esquisse', 'epures'].includes(id) ? .573 : .524, .675, .274] } : base; };
 const nomNiveau = r => r === S.NIVEAUX.length - 1 ? 'Bas du meuble' : `Clayette ${r + 1}`;
-// La porte attend la fin du verre d'ouverture : sinon elle s'ouvrirait derrière, sans être vue.
-const lance = $('#lance'); let accueil = true;
+// La porte attend son tour dans l'ouverture : sinon elle s'ouvrirait derrière le verre, sans être vue.
+let accueil = true;
 const montreCave = () => sceneCave?.visible(vue === 'cave' && !accueil);
-new MutationObserver(() => { const fin = lance.classList.contains('fin'); if (!fin) { accueil = true; return montreCave(); }
-  setTimeout(() => { accueil = !lance.classList.contains('fin'); montreCave(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 600); }).observe(lance, { attributeFilter: ['class'] });
+const ouverture = () => { accueil = true; $('#cave').scrollTop = 0; va(Object.keys(E.vins).length || demo ? 'cave' : 'achats');
+  window.LANCEMENT.joue({ cave: vue === 'cave', prepare: () => sceneCave?.visible(true, true), prete: () => !sceneCave || sceneCave.prete(), porte: () => { accueil = false; montreCave(); } }); };
 function cave() {
   reprisePorte=sceneCave?.state?.()??reprisePorte; sceneCave?.dispose(); sceneCave = null;
   const vins = V(), tous = [...E.cave, ...E.attente].filter(Boolean), c = L.compte(tous), libre = E.cave.filter(x => !x).length;
@@ -155,7 +155,8 @@ function stats() {
   if (E.histo.length) h += `<h2 class="sec">Derniers mouvements</h2>${lignesHisto(E.histo.slice(0, 3))}${E.histo.length > 3 ? '<button class="lien" data-a="histo">Voir tout l’historique</button>' : ''}`;
   h += `<h2 class="sec">${demo ? 'Application' : 'Sauvegarde et application'}</h2>${demo ? '' : reglage('button data-a="exporter"', 'Enregistrer une copie', E.exporte ? `Dernière copie : ${court(E.exporte)}` : 'Vos données sont seulement sur ce téléphone')
     + reglage('label for="restau"', 'Restaurer une copie', 'Depuis Fichiers ou iCloud Drive') + '<input type="file" id="restau" accept=".json,application/json" class="cache" aria-label="Restaurer une copie">'}`
-    + reglage(`button data-a="demo" data-v="${demo ? '' : '1'}"`, demo ? 'Revenir à ma cave' : 'Voir avec des exemples') + reglage('button data-a="revoir"', 'Revoir l’ouverture');
+    + reglage(`button data-a="demo" data-v="${demo ? '' : '1'}"`, demo ? 'Revenir à ma cave' : 'Voir avec des exemples') + reglage('button data-a="revoir"', 'Revoir l’ouverture')
+    + '<p class="ex" style="margin-top:14px">Photos de l’ouverture, recadrées et retouchées : <a href="https://www.flickr.com/photos/jimfischer/17848971645" target="_blank" rel="noopener">Vineyard Sunset</a> de Jim Fischer et <a href="https://www.flickr.com/photos/9832554@N02/757028360" target="_blank" rel="noopener">Dragon Flies Mating?</a> d’albemar78, licence <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>.</p>';
   $('#stats').innerHTML = h;
 }
 const rendre = () => { achats(); cave(); gouts(); stats(); return garde(); };
@@ -295,7 +296,7 @@ const A = {
   cp: v => { E.criteres.prixMax = Math.max(5, Math.min(40, E.criteres.prixMax + +v)); rendre(); crit(); },
   cl: v => { const l = E.criteres.lots, n = +v; E.criteres.lots = l.includes(n) ? (l.length > 1 ? l.filter(x => x !== n) : l) : [...l, n].sort(); rendre(); crit(); },
   cr: v => { E.criteres.rouge = !!v; rendre(); crit(); },
-  revoir: () => window.LANCEMENT.joue()
+  revoir: () => { clayette = -1; sceneCave?.dispose(); sceneCave = reprisePorte = null; cave(); ouverture(); }
 };
 const dit2 = m => { let p = $('#manque'); if (!p) { p = document.createElement('p'); p.id = 'manque'; p.setAttribute('role', 'alert'); p.style.cssText = 'color:var(--vin);font-size:15px'; $('#et').after(p); } p.textContent = m; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && dlg.open) dlg.close(); if (e.key === 'Tab') document.documentElement.classList.add('clavier'); }); addEventListener('pointerdown', () => document.documentElement.classList.remove('clavier'));
@@ -330,5 +331,5 @@ document.addEventListener('submit', e => { e.preventDefault();
   const n = Math.max(1, Math.min(48, +g('fq') || 1)), id = trouve(d); if (E.vins[id] && d.garde && !E.vins[id].garde) E.vins[id].garde = d.garde; if (!isNaN(pr)) E.prix[id] = pr;
   let r = n, pre = []; if (enCours != null && !E.cave[enCours]) { E.cave[enCours] = id; pre = [enCours]; r--; } poser(id, r); neufs = [...pre, ...neufs];
   E.histo.unshift({ t: 'ajout', vin: id, n, date: jour() }); filtre = null; dlg.close(); if (rendre()) { dit(`${pl(n, 'bouteille')} en cave`); navigator.storage?.persist?.().catch(() => {}); } });
-rendre(); va(Object.keys(E.vins).length ? 'cave' : 'achats'); if (illisible) setTimeout(() => dit('Données illisibles : une copie a été mise de côté'), 6500); window.LANCEMENT.joue(); relis();
+rendre(); if (illisible) setTimeout(() => dit('Données illisibles : une copie a été mise de côté'), 6500); ouverture(); relis();
 }

@@ -1,5 +1,5 @@
 // Permet d'ouvrir l'application sans connexion. Changer VERSION à chaque publication.
-const VERSION = 'macave-0.8.0';
+const VERSION = 'macave-0.9.0';
 const CODE = ['./', 'manifest.webmanifest', 'interface/style.css', 'interface/lancement.js', 'interface/interface.js', 'interface/cave-projection.js', 'interface/cave3d.js', 'logique/regles.js', 'donnees/reglages.js', 'donnees/exemples.js', 'donnees/sauvegarde.js', 'donnees/analyses.js'];
 const IMAGES = [
   'interface/img/cave3d/cabinet.webp',
@@ -9,6 +9,10 @@ const IMAGES = [
   'interface/img/cave3d/porte-reflet.webp',
   'interface/img/cave3d/porte-interieur.webp',
   'interface/img/cave3d/porte-tranche.webp',
+
+  'interface/img/ouverture/vide.webp',
+  'interface/img/ouverture/plein.webp',
+  'interface/img/ouverture/images.bin',
 
   'interface/img/type-rouge.webp',
   'interface/img/type-blanc.webp',
@@ -33,24 +37,6 @@ const IMAGES = [
   'interface/img/esquisse.webp',
   'interface/img/maquette.webp',
   'interface/img/trait.webp',
-  'interface/img/verre-00.webp',
-  'interface/img/verre-01.webp',
-  'interface/img/verre-02.webp',
-  'interface/img/verre-03.webp',
-  'interface/img/verre-04.webp',
-  'interface/img/verre-05.webp',
-  'interface/img/verre-06.webp',
-  'interface/img/verre-07.webp',
-  'interface/img/verre-08.webp',
-  'interface/img/verre-09.webp',
-  'interface/img/verre-10.webp',
-  'interface/img/verre-11.webp',
-  'interface/img/verre-12.webp',
-  'interface/img/verre-13.webp',
-  'interface/img/verre-14.webp',
-  'interface/img/verre-15.webp',
-  'interface/img/verre-16.webp',
-  'interface/img/verre-fond.webp',
   'interface/img/vierge.webp',
 ];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll([...CODE, ...IMAGES].map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
@@ -62,6 +48,6 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin && !police) return;
   const garde = rep => { if (rep.ok) { const c = rep.clone(); e.waitUntil(caches.open(VERSION).then(x => x.put(r, c))); } return rep; };
   // Images et polices : copie locale d'abord. Code : réseau d'abord, copie locale si hors connexion.
-  if (police || /\.(webp|png|jpe?g)$/.test(u.pathname)) e.respondWith(caches.match(r).then(x => x || fetch(r).then(garde)));
+  if (police || /\.(webp|png|jpe?g|bin)$/.test(u.pathname)) e.respondWith(caches.match(r).then(x => x || fetch(r).then(garde)));
   else e.respondWith(fetch(r).then(garde).catch(() => caches.match(r, { ignoreSearch: true }).then(x => x || (r.mode === 'navigate' ? caches.match('./') : Response.error()))));
 });
