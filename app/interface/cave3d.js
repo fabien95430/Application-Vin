@@ -321,7 +321,7 @@ window.CAVE3D = (() => {
   function mount(host, places, opts = {}) {
     const m = opts.meta || window.CAVEMODELE; if (!m) return null; const N = m.planches.length;
     let canvas = host.querySelector('canvas'), secours = host.querySelector('.meuble'), scene = host.querySelector('.cave3d-scene'), zones = host.querySelector('.cave3d-hits'); if (!canvas || !secours || !scene || !zones) return null;
-    let row = Number.isInteger(opts.initial) && opts.initial >= 0 && opts.initial < N ? opts.initial : -1, image1 = 0, fini = false, visible = true, rendu = null, vue = null;
+    let row = Number.isInteger(opts.initial) && opts.initial >= 0 && opts.initial < N ? opts.initial : -1, image1 = 0, fini = false, visible = true, attend = false, rendu = null, vue = null;
     const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, racine = opts.root || 'interface/img/cave3d/', boutons = [], acces = host.querySelector('.cave3d-accessibles');
     const animation=mouvement(m,row,opts.reprise,calme);
     let {porte,ouv}=animation.etat(); row=animation.etat().row;
@@ -337,7 +337,7 @@ window.CAVE3D = (() => {
     const taille = () => { if (!rendu || fini) return; const q = canvas.getBoundingClientRect(); if (q.width < 2) return; const w = Math.round(q.width * Math.min(devicePixelRatio || 1, 3)); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * m.height / m.width); } dessine(); };
     const actualise=()=>{const e=animation.etat();porte=e.porte;ouv=e.ouv;};
     const pas=t=>{image1=0;if(!visible||fini)return;const suite=animation.pas(t);actualise();dessine();if(suite)image1=requestAnimationFrame(pas);};
-    const anime=()=>{if(image1)cancelAnimationFrame(image1);image1=0;if(visible&&rendu&&animation.actif())image1=requestAnimationFrame(pas);};
+    const anime=()=>{if(image1)cancelAnimationFrame(image1);image1=0;if(visible&&!attend&&rendu&&animation.actif())image1=requestAnimationFrame(pas);};
     const choose=r=>{if(r<0||r>=N)return;row=row===r?-1:r;animation.choisir(row);etat();situe();anime();};
     const close=()=>{if(row>=0)choose(row);};
     // Clayette rentrée : la toucher la sort. Clayette sortie : une bouteille ouvre sa fiche, le reste la rentre.
@@ -364,7 +364,7 @@ window.CAVE3D = (() => {
       vue = new ResizeObserver(taille); vue.observe(canvas); taille(); scene.style.visibility=''; if(animation.actif())anime();
     }).catch(abandonne);
     secours.hidden = true; scene.hidden = false; situe(); etat();
-    return { close, choose, toggleDoor:toggle, state:()=>animation.etat(), dispose() { fini = true; vue?.disconnect(); if (image1) cancelAnimationFrame(image1); rendu?.libere(); rendu = null; }, visible(v) { visible = v; if (!v) { if(image1)cancelAnimationFrame(image1); image1=0; animation.suspendre(); } if(v){taille();anime();} } };
+    return { close, choose, toggleDoor:toggle, state:()=>animation.etat(), dispose() { fini = true; vue?.disconnect(); if (image1) cancelAnimationFrame(image1); rendu?.libere(); rendu = null; }, prete: () => !!rendu || scene.hidden, visible(v, immobile = false) { visible = v; attend = immobile; if (!v) { if(image1)cancelAnimationFrame(image1); image1=0; animation.suspendre(); } if(v){taille();anime();} } };
   }
   return { mount, objets, projette, placeTouchee, designe, volumes, cible, emplacements, disposition, tiges, portePoint, mouvement, PORTE };
 })();
