@@ -1,10 +1,10 @@
 // Ouverture : devant le verre et le coucher de soleil, le bandeau de la page Cave descend et une goutte tombe dans le vin.
-// L'image attend alors un toucher : la vraie cave monte et sa porte s'ouvre.
+// L'image attend alors un glissement vers le haut : la vraie cave monte et sa porte s'ouvre.
 // La surface du vin est une suite d'images calculées en 3D (docs/maquette/outils/ouverture) ; le bandeau, la goutte et les lettres sont dessinés ici.
 window.LANCEMENT = (() => {
   // Image du verre, en points : sa taille, le haut du verre, la surface du vin, et là où tombe la goutte.
   const IL = 460, IH = 1000, BORD = 387, VIN = 584.5, FILET = 241, COIN_RONDS = [110, 458], NR = 51;
-  // Instants, en secondes : début du bandeau, goutte dans le vin, attente du toucher puis arrivée de la cave, porte qui s'ouvre, fin.
+  // Instants, en secondes : début du bandeau, goutte dans le vin, attente du geste puis arrivée de la cave, porte qui s'ouvre, fin.
   const DB = .3, IMPACT = 1.357, C0 = 2.5, PORTE = C0 + .83, FIN = C0 + 1.98;
   const el = document.getElementById('lance'), cv = el.querySelector('canvas'), ouvrir = el.querySelector('button'), c = cv.getContext('2d'), racine = document.documentElement;
   const page = document.getElementById('cave'), nav = document.querySelector('nav'); let jeu = 0, plein, ronds, g, nom, redessine;
@@ -102,8 +102,13 @@ window.LANCEMENT = (() => {
     const moi = ++jeu; range(); nom?.remove(); nom = null; redessine = null; el.className = ''; el.style.display = ''; cv.style.opacity = 0; mesure();
     const fin = net => { if (moi !== jeu) return; const n = ++jeu; clearTimeout(garde); porte(); range(); el.classList.add('fin'); const cache = () => { if (n !== jeu) return; el.style.display = 'none'; ronds?.vide(); plein = ronds = redessine = null; }; if (net === true) cache(); else setTimeout(cache, 700); };
     const garde = setTimeout(() => { if (!plein) fin(); }, 9000);
-    // Premier toucher : la page s'ouvre, dès que la goutte est tombée. Un autre toucher passe la suite.
-    let voulu = false, reprend = null; el.onclick = () => { if (voulu) return fin(); voulu = true; el.classList.remove('attend'); reprend?.(); };
+    // Le doigt glisse vers le haut : la page s'ouvre, dès que la goutte est tombée. Ensuite, un toucher passe la suite.
+    // Le bouton sert aussi au clavier et à VoiceOver.
+    let voulu = false, reprend = null, y0 = null, glisse = false;
+    const ouvre = () => { if (voulu) return; voulu = true; el.classList.remove('attend'); reprend?.(); };
+    el.onpointerdown = e => { y0 = e.clientY; glisse = false; }; el.onpointerup = el.onpointercancel = () => { y0 = null; };
+    el.onpointermove = e => { if (y0 !== null && y0 - e.clientY > 40) { y0 = null; glisse = true; ouvre(); } };
+    el.onclick = e => { if (glisse) return; if (voulu) fin(); else if (ouvrir.contains(e.target)) ouvre(); };
     const attend = suite => { reprend = suite; el.classList.add('attend'); ouvrir.focus({ preventScroll: true }); };
     try {
       let blobs; [plein, blobs] = await Promise.all([charge('interface/img/ouverture/plein.webp'), paquet()]); if (moi !== jeu) return;
@@ -116,7 +121,7 @@ window.LANCEMENT = (() => {
         // La cave n'arrive que dessinée ; si elle tarde, le verre plein l'attend un peu.
         if (avecCave && t + dt >= C0 && !prete() && retard < 2.5) retard += dt; else t += dt;
         if (avecCave && !pret && t > C0 - .5) { pret = true; prepare(); }
-        // Tout est posé : plus rien ne bouge jusqu'au toucher.
+        // Tout est posé : plus rien ne bouge jusqu'au geste.
         if (!voulu && t >= C0) { t = C0; der = undefined; redessine = () => image(C0); redessine(); return attend(() => { redessine = null; requestAnimationFrame(pas); }); }
         if (!avecCave && t >= C0) return fin();
         if (!ouverte && t >= PORTE) { ouverte = true; porte(); }
