@@ -1,14 +1,14 @@
 // Ouverture : devant le verre et le coucher de soleil, le bandeau de la page Cave descend et une goutte tombe dans le vin.
-// L'image attend alors un glissement vers le haut : la vraie cave monte en suivant le doigt, porte fermée.
+// L'image attend alors un glissement vers le haut : la vraie page Cave monte d'un bloc en suivant le doigt, la cave déjà dedans, porte fermée.
 // La surface du vin est une suite d'images calculées en 3D (docs/maquette/outils/ouverture) ; le bandeau, la goutte et les lettres sont dessinés ici.
 window.LANCEMENT = (() => {
   // Image du verre, en points : sa taille, le haut du verre, la surface du vin, et là où tombe la goutte.
   const IL = 460, IH = 1000, BORD = 387, VIN = 584.5, FILET = 241, COIN_RONDS = [110, 458], NR = 51;
-  // Instants, en secondes : début du bandeau, goutte dans le vin, attente du geste puis arrivée de la cave, fin.
-  const DB = .3, IMPACT = 1.357, C0 = 2.5, FIN = C0 + 1.5;
+  // Instants, en secondes : début du bandeau, goutte dans le vin, attente du geste.
+  const DB = .3, IMPACT = 1.357, C0 = 2.5;
   const el = document.getElementById('lance'), cv = el.querySelector('canvas'), ouvrir = el.querySelector('button'), c = cv.getContext('2d'), racine = document.documentElement;
   const page = document.getElementById('cave'), nav = document.querySelector('nav'); let jeu = 0, plein, ronds, g, nom, redessine;
-  const borne = x => Math.max(0, Math.min(1, x)), part = (t, a, b) => borne((t - a) / (b - a)), souple = x => x * x * (3 - 2 * x);
+  const borne = x => Math.max(0, Math.min(1, x)), part = (t, a, b) => borne((t - a) / (b - a));
   const sort = x => 1 - (1 - x) ** 3, pose = x => 1 - (1 - x) ** 4, doux = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
 
   /* Images */
@@ -33,7 +33,7 @@ window.LANCEMENT = (() => {
     const w = el.clientWidth, h = el.clientHeight, titre = page.querySelector('.cave-titre'), d = Math.min(devicePixelRatio || 1, 2);
     const haut = titre.offsetTop, bas = haut + titre.offsetHeight - (parseFloat(getComputedStyle(titre, '::before').bottom) || -64) - 1;
     const s = Math.max(w / IL, h / IH, (h - bas - 104) / (IH - BORD)), y0 = h - IH * s, dy = Math.max(0, Math.min(40 * s, IH * s - h, bas + 40 - y0 - BORD * s));
-    g = { w, h, d, s, bas, haut, x: (w - IL * s) / 2, y: y0 + dy }; g.fx = g.x + FILET * s; g.bosse = Math.max(10, Math.min(68, g.y + BORD * s - 17 - 1.12 * bas));
+    g = { w, h, d, s, bas, haut, x: (w - IL * s) / 2, y: y0 + dy }; g.sous = page.querySelector('.cave3d').offsetTop - 14; g.course = h - g.sous; g.fx = g.x + FILET * s; g.bosse = Math.max(10, Math.min(68, g.y + BORD * s - 17 - 1.12 * bas));
     cv.width = Math.round(w * d); cv.height = Math.round(h * d); c.imageSmoothingQuality = 'high';
     ouvrir.style.top = bas - 30 + 'px';
     el.style.backgroundSize = `auto ${IH * s}px`; el.style.backgroundPosition = `${g.x}px ${g.y}px`;
@@ -57,7 +57,7 @@ window.LANCEMENT = (() => {
   const nappe = u => { c.beginPath(); c.moveTo(-40, -30); c.lineTo(-40, bord(0, u)); for (let x = 0; x <= g.w; x += 3) c.lineTo(x, bord(x, u)); c.lineTo(g.w, bord(g.w, u)); c.lineTo(g.w + 40, bord(g.w, u)); c.lineTo(g.w + 40, -30); c.closePath(); };
   function bandeau(t) {
     const u = t - DB, W = g.w; if (u <= 0) return;
-    const ombre = .16 * borne((u - .1) / .2) * (1 - part(t, C0, C0 + .4)); if (ombre) { nappe(u); c.strokeStyle = `rgba(40,12,12,${ombre / 14})`; for (let k = 1; k <= 14; k++) { c.lineWidth = 4 * k; c.stroke(); } }
+    const ombre = .16 * borne((u - .1) / .2); if (ombre) { nappe(u); c.strokeStyle = `rgba(40,12,12,${ombre / 14})`; for (let k = 1; k <= 14; k++) { c.lineWidth = 4 * k; c.stroke(); } }
     if (u < 1.5) { nappe(u + .013); c.fillStyle = `rgba(140,26,46,${.85 * (1 - part(u, .8, 1.4))})`; c.fill(); }
     const f = c.createLinearGradient(0, g.bas - 213, 0, g.bas - 1); f.addColorStop(0, '#4a0e1a'); f.addColorStop(1, '#5a1120'); nappe(u); c.fillStyle = f; c.fill();
     const a = .5 * (1 - part(u, .5, 1.5)); if (a > 0) { c.save(); c.clip(); c.translate(g.fx, bord(g.fx, u) - 26); c.scale(1, 34 / 150); const l = c.createRadialGradient(0, 0, 0, 0, 0, 150); l.addColorStop(0, `rgba(190,50,70,${a})`); l.addColorStop(.55, `rgba(190,50,70,${a * .45})`); l.addColorStop(1, 'rgba(190,50,70,0)'); c.fillStyle = l; c.fillRect(-150, -150, 300, 300); c.restore(); }
@@ -84,17 +84,16 @@ window.LANCEMENT = (() => {
     [...nom.children].forEach((s, i) => { const k = part(t, l0 + i * .075, l0 + .62 + i * .075); s.style.opacity = borne(k * 3); s.style.transform = `translateY(${63 * (1 - pose(k))}px)`; s.style.backgroundPosition = `${o > 0 && o < 1 ? x - s.x - 31 : -200}px 0`; });
   }
 
-  /* La vraie page Cave passe devant le verre : le meuble monte, éteint, puis il s'éclaire, porte fermée. */
-  function cave(t) {
-    racine.classList.add('arrivee'); el.classList.add('page'); const l = doux(part(t, C0 + .76, C0 + 1.28)), p = part(t, C0 + .98, C0 + 1.48), v = { monte: `${(g.h - 98) * (1 - pose(part(t, C0, C0 + .95)))}px`, clarte: .28 + .72 * l, lueur: .34 * Math.sin(Math.PI * l), pied: souple(part(t, C0 + .98, C0 + 1.43)), glisse: `${10 * (1 - sort(p))}px` };
-    for (const k in v) page.style.setProperty('--' + k, v[k]); nav.style.translate = `0 ${(nav.offsetHeight + 4) * (1 - pose(part(t, C0 + .3, C0 + .9)))}px`;
+  /* La vraie page Cave passe devant le verre, sous le bandeau qui ne bouge pas. « l » va de 0, page sous l'écran, à 1, page en place. */
+  function leve(l) {
+    if (l <= 0) return range(); racine.classList.add('arrivee'); const m = g.course * (1 - l) + 'px';
+    page.style.setProperty('--monte', m); page.style.setProperty('--sous', g.sous + 'px'); page.style.setProperty('--leve', l); nav.style.translate = '0 ' + m;
   }
-  const range = () => { racine.classList.remove('arrivee'); nav.style.translate = ''; for (const k of ['monte', 'clarte', 'lueur', 'pied', 'glisse']) page.style.removeProperty('--' + k); };
+  const range = () => { racine.classList.remove('arrivee'); nav.style.translate = ''; for (const k of ['monte', 'sous', 'leve']) page.style.removeProperty('--' + k); };
 
-  function image(t, avecCave) {
-    const fond = avecCave ? souple(part(t, C0 + .12, C0 + .62)) : 0; cv.style.opacity = 1 - fond;
-    if (fond < 1) { c.setTransform(g.d, 0, 0, g.d, 0, 0); verre(t); goutte(t); bandeau(t); }
-    el.classList.toggle('nom', t > DB + .2); lettres(t); if (avecCave && t >= C0) cave(t);
+  function image(t) {
+    cv.style.opacity = 1; c.setTransform(g.d, 0, 0, g.d, 0, 0); verre(t); goutte(t); bandeau(t);
+    el.classList.toggle('nom', t > DB + .2); lettres(t);
   }
 
   // « suite » vient de la page : cave (elle s'ouvre sur la cave), prepare, prete, finie (la page prend la main).
@@ -102,7 +101,7 @@ window.LANCEMENT = (() => {
     const moi = ++jeu; range(); nom?.remove(); nom = null; redessine = null; el.className = ''; el.style.display = ''; cv.style.opacity = 0; mesure();
     const fin = net => { if (moi !== jeu) return; const n = ++jeu; clearTimeout(garde); finie(); range(); el.classList.add('fin'); const cache = () => { if (n !== jeu) return; el.style.display = 'none'; ronds?.vide(); plein = ronds = redessine = null; }; if (net === true) cache(); else setTimeout(cache, 700); };
     const garde = setTimeout(() => { if (!plein) fin(); }, 9000);
-    // Le doigt glisse vers le haut et la cave le suit ; lâché trop tôt, elle redescend. Ensuite, un toucher passe la suite.
+    // Le doigt glisse vers le haut et la page le suit ; lâché trop tôt, elle redescend. Ensuite, un toucher passe la suite.
     // Avant la fin de la goutte, le geste supprime seulement l'attente. Le bouton sert aussi au clavier et à VoiceOver.
     let t = 0, voulu = false, reprend = null, suit = null, y0 = null, d = 0, glisse = false;
     const ouvre = () => { if (voulu) return; voulu = true; el.classList.remove('attend'); reprend?.(); };
@@ -116,23 +115,22 @@ window.LANCEMENT = (() => {
       ronds = suite(blobs);
       if (matchMedia('(prefers-reduced-motion:reduce)').matches) { redessine = () => image(C0); redessine(); return voulu ? fin() : attend(fin); }
       await ronds.prete(1); if (moi !== jeu) return;
-      let der, retard = 0, pret = false, retour = 0;
-      // Pendant l'attente : la cave est à la hauteur du doigt (d), ou redescend (-1).
-      const suis = d => {
-        if (moi !== jeu || voulu || !prete()) return; cancelAnimationFrame(retour);
-        const montre = () => { image(t, true); redessine = () => image(t, true); if (t === C0) { range(); el.classList.remove('page'); } el.classList.toggle('attend', t === C0); };
-        if (d >= 0) { t = C0 + Math.min(.55, d / 900); return montre(); }
-        let h0; const pas = h => { if (moi !== jeu || voulu) return; t = Math.max(C0, t - 1.5 * Math.min(.1, (h - (h0 ?? h)) / 1000)); h0 = h; montre(); if (t > C0) retour = requestAnimationFrame(pas); }; retour = requestAnimationFrame(pas);
-      };
+      let der, retard = 0, pret = false, haut = 0, film = 0;
+      const met = l => { haut = l; leve(l); el.classList.toggle('attend', !voulu && l <= 0); };
+      const glissade = (but, puis) => { cancelAnimationFrame(film); const de = haut, ms = 250 + 400 * Math.abs(but - de); let h0;
+        const suite = h => { if (moi !== jeu) return; h0 ??= h; const k = Math.min(1, (h - h0) / ms); met(de + (but - de) * sort(k)); if (k < 1) film = requestAnimationFrame(suite); else puis?.(); }; film = requestAnimationFrame(suite); };
+      // Pendant l'attente : la page est à la hauteur du doigt (d), ou redescend (-1).
+      const suis = d => { if (moi !== jeu || voulu || !prete()) return; cancelAnimationFrame(film); if (d < 0) glissade(0); else met(Math.min(1, d / g.course)); };
       const pas = h => {
         if (moi !== jeu) return; const dt = Math.min(.1, (h - (der ?? h)) / 1000); der = h;
-        // La cave n'arrive que dessinée ; si elle tarde, le verre plein l'attend un peu.
-        if (avecCave && t + dt >= C0 && !prete() && retard < 2.5) retard += dt; else t += dt;
-        if (avecCave && !pret && t > C0 - .5) { pret = true; prepare(); }
+        t = Math.min(C0, t + dt); if (avecCave && !pret && t > C0 - .5) { pret = true; prepare(); }
+        if (t < C0) { image(t); return requestAnimationFrame(pas); }
         // Tout est posé : plus rien ne bouge jusqu'au geste.
-        if (!voulu && t >= C0) { t = C0; der = undefined; redessine = () => image(C0); redessine(); if (avecCave) suit = suis; return attend(() => { redessine = null; requestAnimationFrame(pas); }); }
-        if (!avecCave && t >= C0) return fin();
-        if (t >= FIN) return fin(true); image(t, avecCave); requestAnimationFrame(pas);
+        if (!voulu) { redessine = () => { image(C0); leve(haut); }; redessine(); if (avecCave) suit = suis; der = undefined; return attend(() => requestAnimationFrame(pas)); }
+        if (!avecCave) return fin();
+        // La page n'arrive que la cave dessinée ; si elle tarde, le verre l'attend un peu.
+        if (!prete() && retard < 2.5) { retard += dt; image(C0); return requestAnimationFrame(pas); }
+        image(C0); glissade(1, () => fin(true));
       };
       requestAnimationFrame(pas);
     } catch (e) { console.warn('Ouverture passée', e); fin(); }
