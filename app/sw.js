@@ -10,7 +10,6 @@ const IMAGES = [
   'interface/img/cave3d/porte-interieur.webp',
   'interface/img/cave3d/porte-tranche.webp',
 
-  'interface/img/ouverture/vide.webp',
   'interface/img/ouverture/plein.webp',
   'interface/img/ouverture/images.bin',
 
