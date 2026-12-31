@@ -169,7 +169,7 @@ const bandeau = () => document.documentElement.classList.toggle('bandeau', vue =
 // La feuille des vins monte sur le meuble : ses coins s'arrondissent au départ, puis s'effacent à l'arrivée, quand le bandeau du titre prend le filet doré.
 const feuille = () => { const v = $('#cave'), f = v.querySelector('.feuille'); if (!f) return;
   const reste = f.getBoundingClientRect().top - v.getBoundingClientRect().top - (parseFloat(getComputedStyle(v).scrollPaddingTop) || 0), borne = x => Math.max(0, Math.min(1, x));
-  v.style.setProperty('--leve', borne(v.scrollTop / 40)); v.style.setProperty('--arrive', borne(1 - (reste - 1) / 40)); };
+  v.style.setProperty('--leve', borne(v.scrollTop / 40)); v.style.setProperty('--arrive', borne(1 - (reste - 1) / 90)); };
 $('#cave').addEventListener('scroll', feuille, { passive: true });
 const va = n => { vue = n; bandeau(); montreCave(); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
 // Application installée : iOS peut annoncer une hauteur trop courte alors que la page passe sous l'heure.
