@@ -87,9 +87,9 @@ window.LANCEMENT = (() => {
   /* La vraie page Cave passe devant le verre, sous le bandeau qui ne bouge pas. « l » va de 0, page sous l'écran, à 1, page en place. */
   function leve(l) {
     if (l <= 0) return range(); racine.classList.add('arrivee'); const m = g.course * (1 - l) + 'px';
-    page.style.setProperty('--monte', m); page.style.setProperty('--sous', g.sous + 'px'); page.style.setProperty('--leve', l); nav.style.translate = '0 ' + m;
+    page.style.setProperty('--monte', m); page.style.setProperty('--sous', g.sous + 'px'); nav.style.translate = '0 ' + m;
   }
-  const range = () => { racine.classList.remove('arrivee'); nav.style.translate = ''; for (const k of ['monte', 'sous', 'leve']) page.style.removeProperty('--' + k); };
+  const range = () => { racine.classList.remove('arrivee'); nav.style.translate = ''; for (const k of ['monte', 'sous']) page.style.removeProperty('--' + k); };
 
   function image(t) {
     cv.style.opacity = 1; c.setTransform(g.d, 0, 0, g.d, 0, 0); verre(t); goutte(t); bandeau(t);
