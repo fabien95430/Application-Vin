@@ -33,7 +33,9 @@ const dessin = (v, c = 'b') => { const [type, haut, encre] = TYPES[v.couleur] ||
 const img = (id, c = 'b') => { const v = V()[id]; return v?.photo ? `<img class="${c} photo" src="${esc(v.photo)}" alt="" width="330" height="1100">` : demo && X0.vins[id] ? `<img class="${c}" src="interface/img/${id}.webp" alt="" width="330" height="1100">` : dessin(v || {}, c); };
 const imgRef = r => V()[r.vin] ? img(r.vin) : dessin({ ...r, couleur: 'Rouge' });
 const profil = () => L.profil(D.references, E.notes.filter(n => V()[n.vin]?.gout), V());
-let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region', sceneCave = null, clayette = -1, reprisePorte = null;
+let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region', sceneCave = null, clayette = -1;
+// À l'arrivée, la porte de la cave est fermée : elle s'ouvre quand on la touche.
+const FERMEE = { porte: 0, ouverte: false }; let reprisePorte = FERMEE;
 
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 3 1.1-6.1L3.200 9.600l6.1-.8z"/></svg>';
 const etoiles = n => `<span class="et2" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map(i => STAR.replace('<svg', `<svg class="${i <= n ? 'p' : ''}"`)).join('')}</span>`;
@@ -79,11 +81,11 @@ const etiquette = (id, v) => { const base = { lignes: lignesNom(String(v.nom || 
   if (v.photo) return { ...base, src: v.photo, zone: [.17, .51, .66, .30] };
   return demo && X0.vins[id] ? { ...base, src: `interface/img/${id}.webp`, zone: [.155, ['esquisse', 'epures'].includes(id) ? .573 : .524, .675, .274] } : base; };
 const nomNiveau = r => r === S.NIVEAUX.length - 1 ? 'Bas du meuble' : `Clayette ${r + 1}`;
-// La porte attend son tour dans l'ouverture : sinon elle s'ouvrirait derrière le verre, sans être vue.
+// La cave ne se dessine pas derrière le verre pendant l'ouverture.
 let accueil = true;
 const montreCave = () => sceneCave?.visible(vue === 'cave' && !accueil);
 const ouverture = () => { accueil = true; $('#cave').scrollTop = 0; va(Object.keys(E.vins).length || demo ? 'cave' : 'achats');
-  window.LANCEMENT.joue({ cave: vue === 'cave', prepare: () => sceneCave?.visible(true, true), prete: () => !sceneCave || sceneCave.prete(), porte: () => { accueil = false; montreCave(); if (illisible) { illisible = false; setTimeout(() => dit('Données illisibles : une copie a été mise de côté'), 1200); } } }); };
+  window.LANCEMENT.joue({ cave: vue === 'cave', prepare: () => sceneCave?.visible(true, true), prete: () => !sceneCave || sceneCave.prete(), finie: () => { accueil = false; montreCave(); if (illisible) { illisible = false; setTimeout(() => dit('Données illisibles : une copie a été mise de côté'), 1200); } } }); };
 function cave() {
   reprisePorte=sceneCave?.state?.()??reprisePorte; sceneCave?.dispose(); sceneCave = null;
   const vins = V(), tous = [...E.cave, ...E.attente].filter(Boolean), c = L.compte(tous), libre = E.cave.filter(x => !x).length;
@@ -296,7 +298,7 @@ const A = {
   cp: v => { E.criteres.prixMax = Math.max(5, Math.min(40, E.criteres.prixMax + +v)); rendre(); crit(); },
   cl: v => { const l = E.criteres.lots, n = +v; E.criteres.lots = l.includes(n) ? (l.length > 1 ? l.filter(x => x !== n) : l) : [...l, n].sort(); rendre(); crit(); },
   cr: v => { E.criteres.rouge = !!v; rendre(); crit(); },
-  revoir: () => { clayette = -1; sceneCave?.dispose(); sceneCave = reprisePorte = null; cave(); ouverture(); }
+  revoir: () => { clayette = -1; sceneCave?.dispose(); sceneCave = null; reprisePorte = FERMEE; cave(); ouverture(); }
 };
 const dit2 = m => { let p = $('#manque'); if (!p) { p = document.createElement('p'); p.id = 'manque'; p.setAttribute('role', 'alert'); p.style.cssText = 'color:var(--vin);font-size:15px'; $('#et').after(p); } p.textContent = m; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && dlg.open) dlg.close(); if (e.key === 'Tab') document.documentElement.classList.add('clavier'); }); addEventListener('pointerdown', () => document.documentElement.classList.remove('clavier'));

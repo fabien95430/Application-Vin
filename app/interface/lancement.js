@@ -1,11 +1,11 @@
 // Ouverture : devant le verre et le coucher de soleil, le bandeau de la page Cave descend et une goutte tombe dans le vin.
-// L'image attend alors un glissement vers le haut : la vraie cave monte et sa porte s'ouvre.
+// L'image attend alors un glissement vers le haut : la vraie cave monte en suivant le doigt, porte fermée.
 // La surface du vin est une suite d'images calculées en 3D (docs/maquette/outils/ouverture) ; le bandeau, la goutte et les lettres sont dessinés ici.
 window.LANCEMENT = (() => {
   // Image du verre, en points : sa taille, le haut du verre, la surface du vin, et là où tombe la goutte.
   const IL = 460, IH = 1000, BORD = 387, VIN = 584.5, FILET = 241, COIN_RONDS = [110, 458], NR = 51;
-  // Instants, en secondes : début du bandeau, goutte dans le vin, attente du geste puis arrivée de la cave, porte qui s'ouvre, fin.
-  const DB = .3, IMPACT = 1.357, C0 = 2.5, PORTE = C0 + .83, FIN = C0 + 1.98;
+  // Instants, en secondes : début du bandeau, goutte dans le vin, attente du geste puis arrivée de la cave, fin.
+  const DB = .3, IMPACT = 1.357, C0 = 2.5, FIN = C0 + 1.5;
   const el = document.getElementById('lance'), cv = el.querySelector('canvas'), ouvrir = el.querySelector('button'), c = cv.getContext('2d'), racine = document.documentElement;
   const page = document.getElementById('cave'), nav = document.querySelector('nav'); let jeu = 0, plein, ronds, g, nom, redessine;
   const borne = x => Math.max(0, Math.min(1, x)), part = (t, a, b) => borne((t - a) / (b - a)), souple = x => x * x * (3 - 2 * x);
@@ -84,7 +84,7 @@ window.LANCEMENT = (() => {
     [...nom.children].forEach((s, i) => { const k = part(t, l0 + i * .075, l0 + .62 + i * .075); s.style.opacity = borne(k * 3); s.style.transform = `translateY(${63 * (1 - pose(k))}px)`; s.style.backgroundPosition = `${o > 0 && o < 1 ? x - s.x - 31 : -200}px 0`; });
   }
 
-  /* La vraie page Cave passe devant le verre : le meuble monte, éteint, puis il s'éclaire et sa porte s'ouvre. */
+  /* La vraie page Cave passe devant le verre : le meuble monte, éteint, puis il s'éclaire, porte fermée. */
   function cave(t) {
     racine.classList.add('arrivee'); el.classList.add('page'); const l = doux(part(t, C0 + .76, C0 + 1.28)), p = part(t, C0 + .98, C0 + 1.48), v = { monte: `${(g.h - 98) * (1 - pose(part(t, C0, C0 + .95)))}px`, clarte: .28 + .72 * l, lueur: .34 * Math.sin(Math.PI * l), pied: souple(part(t, C0 + .98, C0 + 1.43)), glisse: `${10 * (1 - sort(p))}px` };
     for (const k in v) page.style.setProperty('--' + k, v[k]); nav.style.translate = `0 ${(nav.offsetHeight + 4) * (1 - pose(part(t, C0 + .3, C0 + .9)))}px`;
@@ -97,17 +97,18 @@ window.LANCEMENT = (() => {
     el.classList.toggle('nom', t > DB + .2); lettres(t); if (avecCave && t >= C0) cave(t);
   }
 
-  // « suite » vient de la page : cave (elle s'ouvre sur la cave), prepare, prete, porte (la cave peut s'animer).
-  async function joue({ cave: avecCave = false, prepare = () => {}, prete = () => true, porte = () => {} } = {}) {
+  // « suite » vient de la page : cave (elle s'ouvre sur la cave), prepare, prete, finie (la page prend la main).
+  async function joue({ cave: avecCave = false, prepare = () => {}, prete = () => true, finie = () => {} } = {}) {
     const moi = ++jeu; range(); nom?.remove(); nom = null; redessine = null; el.className = ''; el.style.display = ''; cv.style.opacity = 0; mesure();
-    const fin = net => { if (moi !== jeu) return; const n = ++jeu; clearTimeout(garde); porte(); range(); el.classList.add('fin'); const cache = () => { if (n !== jeu) return; el.style.display = 'none'; ronds?.vide(); plein = ronds = redessine = null; }; if (net === true) cache(); else setTimeout(cache, 700); };
+    const fin = net => { if (moi !== jeu) return; const n = ++jeu; clearTimeout(garde); finie(); range(); el.classList.add('fin'); const cache = () => { if (n !== jeu) return; el.style.display = 'none'; ronds?.vide(); plein = ronds = redessine = null; }; if (net === true) cache(); else setTimeout(cache, 700); };
     const garde = setTimeout(() => { if (!plein) fin(); }, 9000);
-    // Le doigt glisse vers le haut : la page s'ouvre, dès que la goutte est tombée. Ensuite, un toucher passe la suite.
-    // Le bouton sert aussi au clavier et à VoiceOver.
-    let voulu = false, reprend = null, y0 = null, glisse = false;
+    // Le doigt glisse vers le haut et la cave le suit ; lâché trop tôt, elle redescend. Ensuite, un toucher passe la suite.
+    // Avant la fin de la goutte, le geste supprime seulement l'attente. Le bouton sert aussi au clavier et à VoiceOver.
+    let t = 0, voulu = false, reprend = null, suit = null, y0 = null, d = 0, glisse = false;
     const ouvre = () => { if (voulu) return; voulu = true; el.classList.remove('attend'); reprend?.(); };
-    el.onpointerdown = e => { y0 = e.clientY; glisse = false; }; el.onpointerup = el.onpointercancel = () => { y0 = null; };
-    el.onpointermove = e => { if (y0 !== null && y0 - e.clientY > 40) { y0 = null; glisse = true; ouvre(); } };
+    el.onpointerdown = e => { if (y0 !== null || voulu) { glisse = false; return; } y0 = e.clientY; d = 0; glisse = false; try { el.setPointerCapture(e.pointerId); } catch {} };
+    el.onpointermove = e => { if (y0 === null) return; d = Math.max(0, y0 - e.clientY); if (d > 8) glisse = true; if (glisse) suit?.(d); };
+    el.onpointerup = el.onpointercancel = e => { if (y0 === null) return; y0 = null; if (d > 70 && e.type === 'pointerup') ouvre(); else if (glisse) suit?.(-1); };
     el.onclick = e => { if (glisse) return; if (voulu) fin(); else if (ouvrir.contains(e.target)) ouvre(); };
     const attend = suite => { reprend = suite; el.classList.add('attend'); ouvrir.focus({ preventScroll: true }); };
     try {
@@ -115,16 +116,22 @@ window.LANCEMENT = (() => {
       ronds = suite(blobs);
       if (matchMedia('(prefers-reduced-motion:reduce)').matches) { redessine = () => image(C0); redessine(); return voulu ? fin() : attend(fin); }
       await ronds.prete(1); if (moi !== jeu) return;
-      let t = 0, der, retard = 0, pret = false, ouverte = false;
+      let der, retard = 0, pret = false, retour = 0;
+      // Pendant l'attente : la cave est à la hauteur du doigt (d), ou redescend (-1).
+      const suis = d => {
+        if (moi !== jeu || voulu || !prete()) return; cancelAnimationFrame(retour);
+        const montre = () => { image(t, true); redessine = () => image(t, true); if (t === C0) { range(); el.classList.remove('page'); } el.classList.toggle('attend', t === C0); };
+        if (d >= 0) { t = C0 + Math.min(.55, d / 900); return montre(); }
+        let h0; const pas = h => { if (moi !== jeu || voulu) return; t = Math.max(C0, t - 1.5 * Math.min(.1, (h - (h0 ?? h)) / 1000)); h0 = h; montre(); if (t > C0) retour = requestAnimationFrame(pas); }; retour = requestAnimationFrame(pas);
+      };
       const pas = h => {
         if (moi !== jeu) return; const dt = Math.min(.1, (h - (der ?? h)) / 1000); der = h;
         // La cave n'arrive que dessinée ; si elle tarde, le verre plein l'attend un peu.
         if (avecCave && t + dt >= C0 && !prete() && retard < 2.5) retard += dt; else t += dt;
         if (avecCave && !pret && t > C0 - .5) { pret = true; prepare(); }
         // Tout est posé : plus rien ne bouge jusqu'au geste.
-        if (!voulu && t >= C0) { t = C0; der = undefined; redessine = () => image(C0); redessine(); return attend(() => { redessine = null; requestAnimationFrame(pas); }); }
+        if (!voulu && t >= C0) { t = C0; der = undefined; redessine = () => image(C0); redessine(); if (avecCave) suit = suis; return attend(() => { redessine = null; requestAnimationFrame(pas); }); }
         if (!avecCave && t >= C0) return fin();
-        if (!ouverte && t >= PORTE) { ouverte = true; porte(); }
         if (t >= FIN) return fin(true); image(t, avecCave); requestAnimationFrame(pas);
       };
       requestAnimationFrame(pas);
