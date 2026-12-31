@@ -1,8 +1,6 @@
 {
 const R = window.REGLAGES, X0 = window.EXEMPLES, S = window.SAUVEGARDE, L = window.LOGIQUE, CLE = 'macave-1', AN = new Date().getFullYear();
 const $ = s => document.querySelector(s), dlg = $('#fiche');
-// Rappel du mode exemples, en tête de page : il défile avec le contenu et ne masque rien.
-const exemple = () => demo ? '<p class="demo"><span>Exemples inventés, rien n’est enregistré</span><button class="lien" data-a="demo" data-v="">Quitter</button></p>' : '';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Deux modes : mes données (enregistrées) et les exemples (jamais enregistrés).
 let demo = false, E, illisible = false;
@@ -64,7 +62,7 @@ function achats() {
   const valides = tout.filter(o => !o.rejet.length), non = tout.filter(o => o.rejet.length), sansGout = tri === 'gout' ? valides.filter(o => !vins[o.vin].gout) : [], ok = valides.filter(o => !sansGout.includes(o));
   ok.sort(tri === 'note' ? L.parNote(vins) : (a, b) => L.ecart(vins[a.vin], p) - L.ecart(vins[b.vin], p));
   const erreurs = demo ? [] : vente().erreurs, ecartes = non.length + sansGout.length + erreurs.length;
-  let h = `${exemple()}<header class="tete"><h1>Achats</h1><button class="btn creux" data-a="criteres">Filtrer</button></header>
+  let h = `<header class="tete"><h1>Achats</h1><button class="btn creux" data-a="criteres">Filtrer</button></header>
   ${choix || (demo ? '' : `<p class="sous">${esc(vente().nom)}, ${court(vente().date)}</p>`)}
   <div class="onglets2"><button data-a="tri" data-v="note" aria-pressed="${tri === 'note'}">Mieux notés</button><button data-a="tri" data-v="gout" aria-pressed="${tri === 'gout'}">Proches de mes goûts</button></div>
   <p class="sous expl">${pl(ok.length, c.rouge ? 'vin rouge' : 'vin').replace('vin rouges', 'vins rouges')} à moins de ${c.prixMax} € la bouteille.${tri === 'gout' ? ` Ressemblance estimée avec ${new Intl.ListFormat('fr').format([...D.references.map(r => esc(r.nom)), ...(E.notes.length ? ['vos notes'] : [])])}.` : ''}</p>`;
@@ -97,16 +95,17 @@ function cave() {
   const pied = `<div class="cave-pied"><button class="nombre" data-a="filtre" data-v="" aria-pressed="${!filtre}" aria-label="${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}, tout montrer"><b>${tous.length}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.500h4M10.300 2.500v6C8.300 10 7.500 11 7.500 13v8.500h9V13c0-2-.8-3-2.800-4.500v-6M7.500 14.500h9M7.500 18.500h9"/></svg></button>
   <div class="tri" role="group" aria-label="Filtrer les bouteilles">${phases.map(x => `<button data-a="filtre" data-v="${filtre === x ? '' : x}" aria-pressed="${filtre === x}"><span>${x} <i>${tous.filter(id => phaseDe(id) === x).length}</i></span></button>`).join('')}</div>
   <button class="rond" data-a="nouveau" aria-label="Ajouter une bouteille"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
-  $('#cave').innerHTML = `${exemple()}<h1 class="cave-titre">Ma Cave</h1>
+  $('#cave').innerHTML = `<div class="cave-fond"></div><h1 class="cave-titre">Ma Cave</h1>
   <div class="cave3d" id="cave3d"><div class="cave3d-scene"><img class="cave3d-base" src="interface/img/cave3d/caisson-fixe.webp" alt=""><canvas role="img" aria-label="Cave La Sommelière LS117BLACK, cinq clayettes et le bas du meuble"></canvas><div class="cave3d-hits" role="group" aria-label="Clayettes"></div></div>
-  <div class="meuble ${filtre ? 'filtre' : ''}">${cases}</div>${pied}<div class="cave3d-detail" hidden aria-live="polite"></div></div>
+  <div class="meuble ${filtre ? 'filtre' : ''}">${cases}</div></div>
+  <div class="feuille">${pied}<div class="cave3d-detail" hidden aria-live="polite"></div>
   ${E.attente.length ? `<p class="sous" style="margin-top:20px">À ranger : ${Object.entries(L.compte(E.attente)).map(([id, n]) => `${n} ${esc(vins[id].nom)}`).join(', ')}. Touchez un emplacement libre pour les placer.</p>` : ''}
-  <h2 class="sec">Mes vins</h2>${Object.entries(c).filter(([id]) => !filtre || phaseDe(id) === filtre).map(([id, n]) => `<button class="lig" data-a="vin" data-v="${id}">${img(id)}<span><h3>${esc(vins[id].nom)}</h3><p class="app">${esc(vins[id].app)}, ${vins[id].mil}<br>${phaseDe(id)}</p></span><span class="q" aria-label="${pl(n, 'bouteille')}">${n}</span></button>`).join('') || '<p class="ecart" style="padding-top:6px">Votre cave est vide. Touchez un emplacement ou le bouton + pour ranger votre première bouteille.</p>'}`;
+  <h2 class="sec">Mes vins</h2>${Object.entries(c).filter(([id]) => !filtre || phaseDe(id) === filtre).map(([id, n]) => `<button class="lig" data-a="vin" data-v="${id}">${img(id)}<span><h3>${esc(vins[id].nom)}</h3><p class="app">${esc(vins[id].app)}, ${vins[id].mil}<br>${phaseDe(id)}</p></span><span class="q" aria-label="${pl(n, 'bouteille')}">${n}</span></button>`).join('') || '<p class="ecart" style="padding-top:6px">Votre cave est vide. Touchez un emplacement ou le bouton + pour ranger votre première bouteille.</p>'}</div>`;
   // Le filtre choisi reste visible quand la rangée dépasse l'écran.
   const tri = $('#cave .tri'), pris = tri.querySelector('[aria-pressed=true]'); if (pris) tri.scrollLeft = pris.offsetLeft - tri.offsetLeft - 40;
-  const host = $('#cave3d'), detail = host.querySelector('.cave3d-detail');
+  const host = $('#cave3d'), detail = $('#cave .cave3d-detail');
   // Hauteur prise par le titre et la ligne du dessous : le reste de l'écran lui revient, pour le voir en entier sans défiler.
-  $('#cave').style.setProperty('--entete', host.offsetTop - parseFloat(getComputedStyle($('#cave')).paddingTop) + host.querySelector('.cave-pied').offsetHeight + 'px');
+  $('#cave').style.setProperty('--entete', $('.cave-titre').offsetHeight + parseFloat(getComputedStyle(host).marginTop) + $('.cave-pied').offsetHeight + 'px');
   const afficheClayette = r => {
     clayette = r; detail.hidden = r < 0; if (r < 0) { detail.innerHTML = ''; return; }
     const d0=S.debut(r), places=E.cave.slice(d0,d0+S.NIVEAUX[r]);
@@ -126,7 +125,7 @@ function cave() {
 function gouts() {
   const vins = V(), p = profil(), acc = (f) => { const m = {}; E.notes.filter(n => vins[n.vin]).forEach(n => f(vins[n.vin]).forEach(([k, w]) => { (m[k] ??= { s: 0, w: 0 }); m[k].s += n.note * (w || 1); m[k].w += w || 1; })); return Object.entries(m).map(([k, x]) => [k, x.s / x.w]).sort((a, b) => b[1] - a[1]).slice(0, 4); };
   const lst = a => a.map(([k, n]) => `<div class="pref"><span>${esc(k)}</span><span>${dec(n)} sur 5</span><span class="rail"><i style="width:${n * 20}%"></i></span></div>`).join('') || '<p class="ecart" style="padding:6px 0">À découvrir avec vos premières notes.</p>';
-  $('#gouts').innerHTML = `${exemple()}<header class="tete"><h1>Goûts</h1><button class="btn" data-a="noter">Noter un vin</button></header>
+  $('#gouts').innerHTML = `<header class="tete"><h1>Goûts</h1><button class="btn" data-a="noter">Noter un vin</button></header>
   <p class="sous">Mes vins de référence. Ils décident du classement « Proches de mes goûts » dans Achats.</p>
   <div class="ref">${D.references.map((r, i) => `<article>${imgRef(r)}<h3>${esc(r.nom)}</h3><p>${esc(r.app)}, ${r.mil}</p><button class="lien" data-a="ref" data-v="${i}" aria-label="Changer ${esc(r.nom)}">Changer</button></article>`).join('')}</div>
   ${D.references.length < S.MAX_REFERENCES ? '<button class="btn creux large" style="margin-top:16px" data-a="choisirref" data-v="">Ajouter un vin de référence</button>' : ''}
@@ -145,7 +144,7 @@ function stats() {
   // Une moyenne partielle dit toujours sur combien de bouteilles elle porte.
   const sur = l => l.length && l.length < t.length ? `<small>Sur ${pl(l.length, 'bouteille')}, ${t.length - l.length} non renseignée${t.length - l.length > 1 ? 's' : ''}</small>` : '';
   const chiffre = (nom, l, x) => `<div class="chiffre"><span>${nom}${sur(l)}</span>${l.length ? `<b>${x()}</b>` : '<em>À compléter</em>'}</div>`;
-  let h = `${exemple()}<header class="tete"><h1>Statistiques</h1></header>`;
+  let h = `<header class="tete"><h1>Statistiques</h1></header>`;
   if (t.length) {
     const ph = L.compte(t.map(phaseDe)), grp = Object.entries(L.compte(t.map(id => String(vins[id][rep] || 'Non précisé')))).sort((a, b) => rep === 'mil' ? a[0] - b[0] : b[1] - a[1]), mx = Math.max(...grp.map(x => x[1]));
     h += `<div class="total"><div><div class="did">${t.length}</div><p>bouteille${t.length > 1 ? 's' : ''}<br>en cave</p></div><div class="flacons">${[...new Set(t)].slice(0, 3).map(id => img(id)).join('')}</div></div>
@@ -157,14 +156,18 @@ function stats() {
   if (E.histo.length) h += `<h2 class="sec">Derniers mouvements</h2>${lignesHisto(E.histo.slice(0, 3))}${E.histo.length > 3 ? '<button class="lien" data-a="histo">Voir tout l’historique</button>' : ''}`;
   h += `<h2 class="sec">${demo ? 'Application' : 'Sauvegarde et application'}</h2>${demo ? '' : reglage('button data-a="exporter"', 'Enregistrer une copie', E.exporte ? `Dernière copie : ${court(E.exporte)}` : 'Vos données sont seulement sur ce téléphone')
     + reglage('label for="restau"', 'Restaurer une copie', 'Depuis Fichiers ou iCloud Drive') + '<input type="file" id="restau" accept=".json,application/json" class="cache" aria-label="Restaurer une copie">'}`
-    + reglage(`button data-a="demo" data-v="${demo ? '' : '1'}"`, demo ? 'Revenir à ma cave' : 'Voir avec des exemples') + reglage('button data-a="revoir"', 'Revoir l’ouverture')
+    + reglage(`button data-a="demo" data-v="${demo ? '' : '1'}"`, demo ? 'Revenir à ma cave' : 'Voir avec des exemples', demo && 'Exemples inventés, rien n’est enregistré') + reglage('button data-a="revoir"', 'Revoir l’ouverture')
     + '<p class="ex" style="margin-top:14px">Photos de l’ouverture, recadrées et retouchées : <a href="https://www.flickr.com/photos/jimfischer/17848971645" target="_blank" rel="noopener">Vineyard Sunset</a> de Jim Fischer et <a href="https://www.flickr.com/photos/9832554@N02/757028360" target="_blank" rel="noopener">Dragon Flies Mating?</a> d’albemar78, licence <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>.</p>';
   $('#stats').innerHTML = h;
 }
 const rendre = () => { achats(); cave(); gouts(); stats(); return garde(); };
-// La zone de l'heure suit le bandeau bordeaux tant qu'il est à l'écran.
-const bandeau = () => document.documentElement.classList.toggle('bandeau', vue === 'cave' && $('#cave').scrollTop < 60);
-$('#cave').addEventListener('scroll', bandeau, { passive: true });
+// Page Cave : le titre et le meuble restent en place, la zone de l'heure reste donc bordeaux.
+const bandeau = () => document.documentElement.classList.toggle('bandeau', vue === 'cave');
+// La feuille des vins monte sur le meuble : ses coins s'arrondissent au départ, puis s'effacent quand elle touche le titre, qui prend le filet doré.
+const feuille = () => { const v = $('#cave'), f = v.querySelector('.feuille'), t = v.querySelector('.cave-titre'); if (!f) return;
+  const reste = f.getBoundingClientRect().top - t.getBoundingClientRect().bottom, borne = x => Math.max(0, Math.min(1, x));
+  v.style.setProperty('--leve', borne(v.scrollTop / 40)); v.style.setProperty('--arrive', borne(1 - reste / 12)); };
+$('#cave').addEventListener('scroll', feuille, { passive: true });
 const va = n => { vue = n; bandeau(); montreCave(); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
 // Application installée : iOS peut annoncer une hauteur trop courte alors que la page passe sous l'heure.
 // La marge du haut n'existe que dans ce cas ; on prend alors la hauteur réelle de l'écran.
@@ -290,7 +293,7 @@ const A = {
   prendreref: v => { const r = choixRef[+v]; if (r.gout) poseRef(r); else formRef(r); },
   oterref: v => { E.references = D.references.filter((_, i) => i !== +v); dlg.close(); if (rendre()) dit('Vin retiré de vos références'); },
   modifier: v => formulaire(null, v),
-  demo: v => { clayette = -1; demo = !!v; E = demo ? JSON.parse(JSON.stringify({ ...S.vide(R.criteres), ...X0.etat, cave: S.enPlaces(X0.etat.cave) })) : lit(); filtre = null; tri = 'note'; rendre(); document.querySelectorAll('.vue').forEach(x => { x.scrollTop = 0; }); },
+  demo: v => { clayette = -1; demo = !!v; E = demo ? JSON.parse(JSON.stringify({ ...S.vide(R.criteres), ...X0.etat, cave: S.enPlaces(X0.etat.cave) })) : lit(); filtre = null; tri = 'note'; rendre(); document.querySelectorAll('.vue').forEach(x => { x.scrollTop = 0; }); if (demo) dit('Exemples affichés. Pour en sortir : Statistiques'); },
   exporter: async () => { const j = jour(), nom = `ma-cave-${j}.json`, avant = E.exporte; E.exporte = j; const f = new File([S.enFichier(E, j)], nom, { type: 'application/json' });
     try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }); else { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); } rendre(); dit('Copie prête'); }
     catch (e) { E.exporte = avant; if (e.name !== 'AbortError') dit('La copie n’a pas pu être créée'); } },
