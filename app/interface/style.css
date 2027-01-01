@@ -7,8 +7,8 @@
 #heure{display:none}@media(display-mode:standalone){#heure{display:block;position:fixed;z-index:99;left:0;right:0;top:0;height:12px;background-color:inherit;-webkit-background-clip:text;background-clip:text;pointer-events:none}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#e9dcc6}
-/* iOS peint la zone de l'heure avec la couleur du document : elle suit l'écran affiché */
-@media(max-width:559px){html,body{background:var(--ivoire);transition:background-color .3s}html:has(#lance:not(.fin)),html:has(#lance:not(.fin)) body{background:#c2c4c9}html:has(#lance.nom:not(.fin)),html:has(#lance.nom:not(.fin)) body{background:#4a0e1a}html:has(dialog[open]),html:has(dialog[open]) body{background:#91847e}html.bandeau,html.bandeau body{background:#4a0e1a}html.bandeau:has(dialog[open]),html.bandeau:has(dialog[open]) body{background:#390e13}}
+/* iOS peint la zone de l'heure avec la couleur du document : elle suit l'écran affiché, et reste bordeaux du lancement à la première page */
+@media(max-width:559px){html,body{background:var(--ivoire);transition:background-color .3s}html:has(#lance:not(.fin)),html:has(#lance:not(.fin)) body{background:#4a0e1a;transition:none}html:has(dialog[open]),html:has(dialog[open]) body{background:#91847e}html.bandeau,html.bandeau body{background:#4a0e1a}html.bandeau:has(dialog[open]),html.bandeau:has(dialog[open]) body{background:#390e13}}
 body{color:var(--encre);font:400 16px/1.5 var(--texte);-webkit-text-size-adjust:100%}
 h1,h2,h3,.did{font-family:var(--titre);font-variant-numeric:lining-nums;font-weight:500;line-height:1.12;margin:0;letter-spacing:-.005em}
 p{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit;touch-action:manipulation}
@@ -149,6 +149,8 @@ label{display:block;font-size:14px;color:var(--doux);margin-top:14px}input,selec
 #dit{position:absolute;left:50%;bottom:calc(var(--nav) + 70px);opacity:0;transform:translate(-50%,16px);pointer-events:none;background:var(--encre);color:#fbf5ea;border-radius:22px;padding:11px 20px;font-size:15px;transition:transform .35s,opacity .3s;width:max-content;max-width:88%;text-align:center;z-index:3}#dit.on{transform:translate(-50%,0);opacity:1}
 /* ouverture : le verre, puis la page Cave en fondu */
 #lance{touch-action:none;-webkit-user-select:none;user-select:none;position:absolute;inset:0;z-index:5;overflow:hidden;background:url(img/ouverture/plein.webp) center bottom/auto max(100%,min(217.4vw,956px),calc((100% - var(--haut) - var(--flou)/2 - 261px)*1.6313)) no-repeat,linear-gradient(#c2c4c9,#f6e6c8 36%,#1a120b 41%,#24170c 84%,#8a6a48);transition:opacity .8s ease-in-out}#lance.fin{opacity:0;pointer-events:none}
+/* Quand la page passe sous l'heure, cette zone est déjà de la couleur du bandeau avant qu'il descende. */
+#lance::before{content:'';position:absolute;z-index:1;left:0;right:0;top:0;height:var(--haut);background:#4a0e1a}
 #lance canvas{position:absolute;inset:0;width:100%;height:100%}
 #lance button{position:absolute;border-radius:30px 30px 100px 100px}#lance label{position:absolute;left:50%;transform:translate(-50%,-50%);padding:10px 20px;white-space:nowrap;font-size:16px;color:#f7ead4;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}#lance.attend label{opacity:1;visibility:visible;transition:opacity .6s}
 #lance p{position:absolute;left:20px;right:20px;height:90px;font-size:59px;white-space:nowrap;clip-path:inset(-20px 0 calc(21px + var(--flou)*.225))}#lance span{position:absolute;top:calc(50% - var(--flou)*.225);margin-top:-.56em;padding:0 4px;color:transparent;background:linear-gradient(105deg,rgba(226,180,96,0),#e2b460 50%,rgba(226,180,96,0)) -200px 0/70px 100% no-repeat #f7ead4;-webkit-background-clip:text;background-clip:text}
