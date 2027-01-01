@@ -3,7 +3,7 @@
 // Les ronds de la goutte sont une suite d'images calculées en 3D (docs/maquette/outils/ouverture) ; le bandeau, la goutte, les lettres et les ronds du toucher sont dessinés ici.
 window.LANCEMENT = (() => {
   // Image du verre, en points : sa taille, le haut du verre, la surface du vin, et là où tombe la goutte.
-  const IL = 460, IH = 1000, BORD = 387, VIN = 584.5, FILET = 241, COIN_RONDS = [110, 458], NR = 51, MILIEU = 229.7, RX = 106.5, RY = 17;
+  const IL = 460, IH = 1000, BORD = 387, VIN = 584.5, FILET = 229.7, COIN_RONDS = [110, 458], NR = 51, MILIEU = 229.7, RX = 106.5, RY = 17;
   // Instants, en secondes : début du bandeau, goutte dans le vin, attente du toucher ; puis, après le toucher, début du fondu et fin de tout.
   const DB = .3, IMPACT = 1.357, C0 = 2.5, FONDU = .7, FIN = 1.5;
   const el = document.getElementById('lance'), cv = el.querySelector('canvas'), ouvrir = el.querySelector('button'), mot = el.querySelector('label'), c = cv.getContext('2d');

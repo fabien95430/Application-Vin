@@ -28,9 +28,13 @@ def teinte(im, x0=0, y0=0, vin_net=None):
     k = (dans*gris)[..., None]; r = Image.fromarray(np.clip(p*(1-k)+(vin*(1-clair)+p*[1, .9, .87]*clair)*k+.5, 0, 255).astype('uint8'))
     if alpha: r.putalpha(alpha)
     return r
+def centre(im, fixe):   # la goutte du calcul 3D tombe 23 pixels trop à droite : ce qui bouge est ramené au milieu du verre, sans sortir du vin ni du verre
+    p = np.asarray(im.convert('RGB'), float); h, w = p.shape[:2]; b = np.asarray(fixe.convert('RGB'), float)[COIN[1]:COIN[1]+h, COIN[0]:COIN[0]+w]
+    d = np.zeros_like(p); d[:, :-23] = (p-b)[:, 23:]; y, x = np.mgrid[COIN[1]:COIN[1]+h, COIN[0]:COIN[0]+w]; e = np.hypot((x-CX)/RX, (y-CY)/RY)
+    m = np.maximum(1-lisse(.93, 1, e), (y < CY)*(1-lisse(120, 150, abs(x-CX)))); return Image.fromarray(np.clip(b+d*m[..., None]+.5, 0, 255).astype('uint8'))
 def webp(im, q): b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6); return b.getvalue()
 if __name__ == '__main__':
-    im = Image.open(f'{D}/plein.webp'); im.load(); V = corps(im); fixe = webp(teinte(im, vin_net=V), 92)
+    im = Image.open(f'{D}/plein.webp'); im.load(); V = corps(im); net = teinte(im, vin_net=V); fixe = webp(net, 92)
     b = open(f'{D}/images.bin', 'rb').read(); n = struct.unpack('<I', b[:4])[0]; t = struct.unpack(f'<{n}I', b[4:4+4*n]); o = 4+4*n; l = []
-    for k in t: l.append(webp(teinte(Image.open(io.BytesIO(b[o:o+k])), *COIN, V), 88)); o += k
+    for k in t: l.append(webp(centre(teinte(Image.open(io.BytesIO(b[o:o+k])), *COIN, V), net), 88)); o += k
     open(f'{D}/plein.webp', 'wb').write(fixe); open(f'{D}/images.bin', 'wb').write(struct.pack('<I', n)+struct.pack(f'<{n}I', *map(len, l))+b''.join(l))
