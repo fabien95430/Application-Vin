@@ -50,8 +50,8 @@ const carteOffre = (o, v, p) => {
     <p class="prix"><b>${eur(L.unitaire(o))}</b> <span>la bouteille</span><br><span>Lot de ${o.lot} : ${eur(o.prix)}</span></p>
     <div class="acts">${bouton(o.vin)}<button class="lien" data-a="vin" data-v="${o.vin}">Détails</button></div></div></article>`;
 };
-// Même bandeau bordeaux que la page Cave. Il reste en place, avec le choix du classement posé sur son filet doré.
-const hautAchats = (filtrer = '', classement = '') => `<header class="achats-haut"><h1>Achats</h1>${filtrer}${classement}</header>`;
+// Même bandeau bordeaux que la page Cave. Il reste en place, avec le choix du classement.
+const hautAchats = (classement = '') => `<header class="achats-haut"><h1>Achats</h1>${classement}</header>`;
 function achats() {
   const choix = !demo && ventes.length > 1 ? `<label class="choix"><span class="cache">Vente affichée</span><select id="choixvente">${ventes.map(v => `<option value="${esc(v.dossier)}" ${v === vente() ? 'selected' : ''}>${esc(v.nom)}, ${court(v.date)}</option>`).join('')}</select></label>` : '';
   if (!D.offres.length) { $('#barre').classList.add('off');
@@ -64,10 +64,9 @@ function achats() {
   const valides = tout.filter(o => !o.rejet.length), non = tout.filter(o => o.rejet.length), sansGout = tri === 'gout' ? valides.filter(o => !vins[o.vin].gout) : [], ok = valides.filter(o => !sansGout.includes(o));
   ok.sort(tri === 'note' ? L.parNote(vins) : (a, b) => L.ecart(vins[a.vin], p) - L.ecart(vins[b.vin], p));
   const erreurs = demo ? [] : vente().erreurs, ecartes = non.length + sansGout.length + erreurs.length;
-  let h = `${hautAchats('<button class="btn creux" data-a="criteres">Filtrer</button>', `<div class="onglets2"><button data-a="tri" data-v="note" aria-pressed="${tri === 'note'}">Mieux notés</button><button data-a="tri" data-v="gout" aria-pressed="${tri === 'gout'}">Proches de mes goûts</button></div>`)}
-  ${choix || (demo ? '' : `<p class="sous">${esc(vente().nom)}, ${court(vente().date)}</p>`)}
-  <p class="sous expl">${pl(ok.length, c.rouge ? 'vin rouge' : 'vin').replace('vin rouges', 'vins rouges')} à moins de ${c.prixMax} € la bouteille.${tri === 'gout' ? ` Ressemblance estimée avec ${new Intl.ListFormat('fr').format([...D.references.map(r => esc(r.nom)), ...(E.notes.length ? ['vos notes'] : [])])}.` : ''}</p>`;
-  h += ok.length ? ok.map(o => carteOffre(o, vins[o.vin], p)).join('') : `<p class="ecart">${valides.length ? 'Le goût de ces vins n’est pas renseigné.' : 'Aucune offre ne correspond. Élargissez la sélection avec « Filtrer ».'}</p>`;
+  let h = `${hautAchats(`<div class="onglets2"><button data-a="tri" data-v="note" aria-pressed="${tri === 'note'}">Mieux notés</button><button data-a="tri" data-v="gout" aria-pressed="${tri === 'gout'}">Proches de mes goûts</button></div>`)}
+  ${choix || (demo ? '' : `<p class="sous">${esc(vente().nom)}, ${court(vente().date)}</p>`)}`;
+  h += ok.length ? ok.map(o => carteOffre(o, vins[o.vin], p)).join('') : `<p class="ecart">${valides.length ? 'Le goût de ces vins n’est pas renseigné.' : 'Aucune offre ne correspond à vos critères.'}</p>${valides.length ? '' : '<button class="btn creux" data-a="criteres">Changer les critères</button>'}`;
   if (ecartes) h += `<details class="ecart"><summary>${pl(ecartes, 'offre')} non affichée${ecartes > 1 ? 's' : ''}</summary><ul>${non.map(o => `<li>${esc(vins[o.vin].nom)} : ${o.rejet.join(', ')}</li>`).join('')}${sansGout.map(o => `<li>${esc(vins[o.vin].nom)} : goût non renseigné</li>`).join('')}${erreurs.map(x => `<li>À corriger dans l’analyse. ${esc(x)}</li>`).join('')}</ul></details>`;
   $('#achats').innerHTML = h;
   const sel = D.toutes.filter(o => E.liste.includes(o.vin)), b = $('#barre'), vis = vue === 'achats' && sel.length;

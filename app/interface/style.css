@@ -28,12 +28,13 @@ p{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor
 .onglets2 button{min-height:46px;text-align:center;color:var(--doux);font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px}.onglets2 [aria-pressed=true]{color:var(--vin);border-color:var(--vin);font-weight:500}
 .expl{margin-top:14px}.choix{margin:12px 0 0;position:relative}.choix select{margin-top:0}
 .etapes{list-style:none;counter-reset:e;margin:26px 0 30px;padding:0}.etapes li{counter-increment:e;position:relative;padding:18px 0 18px 48px;border-bottom:1px solid var(--sable)}.etapes li::before{content:counter(e);position:absolute;left:4px;top:18px;font:400 30px/1 'Bodoni Moda','Didot',serif;font-variant-numeric:lining-nums;color:var(--vin)}.etapes h2{font-size:19px}.etapes p{color:var(--doux);margin-top:4px}
-/* Haut de la page Achats : le bandeau de la page Cave (mêmes titre, dégradé, hauteur et filet doré). Le classement choisi est souligné sur le filet. */
-#achats{padding-top:0}.achats-haut{position:sticky;top:0;z-index:1;display:grid;grid-template-rows:90px 64px;margin:0 -20px 18px;padding:var(--marge) 20px 0;color:#f7ead4}
+/* Haut de la page Achats : le bandeau de la page Cave (mêmes titre, dégradé, hauteur et filet doré). Le classement se choisit dans une capsule à deux positions, sous le titre. */
+#achats{padding-top:0}.achats-haut{position:sticky;top:0;z-index:1;display:grid;grid-template-rows:90px 64px;margin:0 -20px;padding:var(--marge) 20px 0;color:#f7ead4}
 .achats-haut::before{content:'';position:absolute;z-index:-1;left:0;right:0;top:calc(var(--marge) - 400px);height:554px;background:linear-gradient(#4a0e1a 340px,var(--vin) 552px);border-bottom:2px solid var(--or)}
-.achats-haut h1{grid-area:1/1;display:grid;place-items:center;padding-bottom:calc(var(--flou)*.45);font-size:min(59px,calc((100vw - 216px)/2.9));white-space:nowrap}
-.achats-haut .btn{grid-area:1/1;place-self:center end;margin-bottom:calc(var(--flou)*.45);padding:0 16px;color:#f7ead4;box-shadow:inset 0 0 0 1px var(--or)}.achats-haut .btn:active{background:var(--vin2)}
-.achats-haut .onglets2{grid-row:2;align-self:end;margin:0;border:0}.achats-haut .onglets2 button{min-height:50px;margin:0;color:#dcc3b2;border-bottom-width:4px}.achats-haut .onglets2 [aria-pressed=true]{color:#f7ead4;border-color:var(--or)}
+.achats-haut h1{grid-area:1/1;display:grid;place-items:center;padding-bottom:calc(var(--flou)*.45);font-size:59px;white-space:nowrap}
+.achats-haut+.sous{margin-top:18px}
+.achats-haut .onglets2{grid-row:2;place-self:center;grid-template-columns:auto auto;margin:-8px 0 0;padding:3px;border:1px solid rgba(201,162,90,.6);border-radius:22px}
+.achats-haut .onglets2 button{position:relative;min-height:36px;margin:0;padding:0 min(18px,4vw);border:0;border-radius:18px;font-size:14px;white-space:nowrap;color:#dcc3b2;transition:background .25s,color .25s}.achats-haut .onglets2 button::after{content:'';position:absolute;inset:-4px 0}.achats-haut .onglets2 [aria-pressed=true]{background:#f7ead4;color:var(--vin)}
 /* D'Achats à Cave, les pages se croisent en fondu : le même bandeau, dessous, évite qu'il pâlisse. Écran trop bas : le bandeau défile avec la page. */
 @media(min-height:561px){.bandeau #app{background:linear-gradient(#4a0e1a 340px,var(--vin) 552px) 0 calc(var(--marge) - 400px)/100% 552px no-repeat var(--ivoire)}}@media(max-height:560px){.achats-haut{position:relative}}
 /* offres */
