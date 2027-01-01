@@ -203,12 +203,13 @@ const ouvre = h => { dlg.classList.remove('fixe'); dlg.innerHTML = X + `<div cla
 // Fiche d'un vin : tout se lit d'un coup, le nom et les actions restent fixes.
 const enCave = id => [...E.cave, ...E.attente].filter(x => x === id).length;
 const maj = t => t ? t[0].toUpperCase() + t.slice(1) : '', min = t => t ? t[0].toLowerCase() + t.slice(1) : '';
-// Quand le boire : les dates clés, celle du moment en bordeaux. Sans année d'apogée, on ne l'invente pas.
-const temps = g => { const [deb, top, fin] = g, pas = [];
-  if (!top || top > deb) pas.push([deb, 'Prêt à boire', AN >= deb && AN <= fin && (!top || AN < top)]);
-  if (top) pas.push([top, 'À son apogée', AN >= top && AN <= fin]);
-  if (fin > (top || deb)) pas.push([fin, 'Dernière année', AN > fin]);
-  return `<ol class="temps">${pas.map(([y, t, ici]) => `<li${ici ? ' class="ici"' : ''}><b>${y}</b>${t}</li>`).join('')}</ol>`; };
+// Quand le boire : une ligne du début à la fin, l'apogée en doré, le point sur l'année en cours. Sans année d'apogée, on ne l'invente pas : rien n'est doré.
+const temps = g => { const [deb, top, fin] = g, l = 354, a = Math.min(deb, AN), z = Math.max(fin, AN, a + 1), x = y => +(20 + (l - 40) * (y - a) / (z - a)).toFixed(1), monte = top > deb;
+  const cles = [[deb, top && !monte ? 'Apogée' : 'Prêt'], ...(monte ? [[top, 'Apogée']] : []), ...(fin > (top || deb) ? [[fin, 'Fin']] : [])], pos = cles.map(([y]) => x(y));
+  // Deux années proches s'écartent pour rester lisibles.
+  for (let i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1] + 52);
+  for (let i = pos.length - 1, max = l - 20; i >= 0; i--, max = pos[i + 1] - 52) pos[i] = Math.min(pos[i], max);
+  return `<svg class="temps" viewBox="0 0 ${l} 71" role="img" aria-label="${cles.map(([y, t]) => `${t} : ${y}`).join(', ')}. Nous sommes en ${AN}."><path d="M${x(deb)} 26H${x(fin)}"/>${top ? `<path class="apogee" d="M${x(top)} 26H${x(fin)}"/>` : ''}<circle cx="${x(AN)}" cy="26" r="9"/><text class="ici" x="${x(AN)}" y="11">${AN}</text>${cles.map(([y, t], i) => `<text x="${pos[i]}" y="55"><tspan class="an">${y}</tspan><tspan x="${pos[i]}" dy="14">${t}</tspan></text>`).join('')}</svg>`; };
 function fiche(id) {
   const v = V()[id], q = enCave(id), o = vue === 'achats' && D.toutes.find(x => x.vin === id), prix = o ? L.unitaire(o) : E.prix[id];
   const modifier = E.vins[id] ? `<button class="lien" data-a="modifier" data-v="${id}">Modifier la fiche</button>` : '';
