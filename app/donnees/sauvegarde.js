@@ -41,7 +41,7 @@ window.SAUVEGARDE = (() => {
     e.attente = liste(b.attente).filter(ok);
     for (const [id, p] of Object.entries(objet(b.prix))) if (ok(id) && nombre(p, 0, 1e6) !== null) e.prix[id] = p;
     e.notes = liste(b.notes).filter(n => n && ok(n.vin) && [1, 2, 3, 4, 5].includes(n.note) && date(n.date)).map(n => ({ vin: n.vin, note: n.note, texte: texte(n.texte, 2000), date: n.date }));
-    e.histo = liste(b.histo).filter(h => h && ok(h.vin) && ['achat', 'ajout', 'degustation', 'correction'].includes(h.t) && nombre(h.n, 1, 1000) && date(h.date)).map(h => ({ t: h.t, vin: h.vin, n: h.n, date: h.date }));
+    e.histo = liste(b.histo).filter(h => h && ok(h.vin) && ['achat', 'ajout', 'degustation', 'correction'].includes(h.t) && nombre(h.n, 1, 1000) && date(h.date)).map(h => ({ t: h.t, vin: h.vin, n: h.n, date: h.date, ...(h.t === 'achat' && nombre(h.prix, 0, 1e6) !== null ? { prix: h.prix } : {}) }));
     e.liste = liste(b.liste).filter(x => typeof x === 'string' && /^o-[a-z0-9-]{1,160}$/.test(x));
     const c = objet(b.criteres), lots = liste(c.lots).filter(n => n === 3 || n === 6);
     if (typeof c.rouge === 'boolean') e.criteres.rouge = c.rouge;
