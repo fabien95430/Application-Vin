@@ -38,13 +38,15 @@ window.LANCEMENT = (() => {
     mot.style.top = bas - 30 + 'px';
     // La zone à toucher couvre le vin, avec un peu de marge.
     Object.assign(ouvrir.style, { left: g.x + (MILIEU - 117) * s + 'px', top: g.y + (VIN - 49) * s + 'px', width: 234 * s + 'px', height: 188 * s + 'px' });
-    el.style.backgroundSize = `auto ${IH * s}px`; el.style.backgroundPosition = `${g.x}px ${g.y}px`;
+    el.style.backgroundSize = `100% 110px, auto ${IH * s}px`; el.style.backgroundPosition = `0 0, ${g.x}px ${g.y}px`;
+    // Le haut du ciel se fond dans la couleur que prend la zone de l'heure : l'image semble monter jusqu'en haut de l'écran.
+    g.ciel = c.createLinearGradient(0, 0, 0, 110); g.ciel.addColorStop(0, '#d1cfcc'); g.ciel.addColorStop(1, 'rgba(209,207,204,0)');
   }
   const place = (i, x = 0, y = 0) => c.drawImage(i, g.x + x * g.s, g.y + y * g.s, i.width / 2 * g.s, i.height / 2 * g.s);
 
   /* Le verre, immobile, puis les ronds de la goutte : 48 images par seconde. */
   function verre(t) {
-    const j = 1 + Math.floor((t - IMPACT) * 48); place(plein);
+    const j = 1 + Math.floor((t - IMPACT) * 48); place(plein); c.fillStyle = g.ciel; c.fillRect(0, 0, g.w, 110);
     if (j > 0 && j <= NR) { const b = ronds.image(j); if (b) place(b, ...COIN_RONDS); }
   }
 
@@ -104,7 +106,7 @@ window.LANCEMENT = (() => {
 
   function image(t) {
     cv.style.opacity = 1; c.setTransform(g.d, 0, 0, g.d, 0, 0); verre(t); goutte(t); bandeau(t);
-    el.classList.toggle('nom', t > DB + .2); lettres(t);
+    el.classList.toggle('nom', t > DB); lettres(t);
   }
 
   // « suite » vient de la page : cave (elle s'ouvre sur la cave), prepare, prete, finie (la page prend la main).
