@@ -1,5 +1,5 @@
 // Lecture, enregistrement, export et restauration des données personnelles.
-// Tout reste dans le navigateur du téléphone ; rien n'est envoyé.
+// Tout reste dans le navigateur du téléphone. Seul l'envoi facultatif à HIE en sort (maison.js).
 window.SAUVEGARDE = (() => {
   // NIVEAUX : places de chaque clayette, de haut en bas, puis du bas du meuble.
   const FORMAT = 'ma-cave', VERSION = 2, NIVEAUX = [12, 12, 12, 12, 5, 5], PLACES = NIVEAUX.reduce((a, b) => a + b), MAX_REFERENCES = 4;

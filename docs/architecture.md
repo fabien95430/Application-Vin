@@ -14,7 +14,7 @@
 
 ## Hébergement
 
-L'application est publiée par GitHub Pages depuis `main`, comme Mes Courses : https://fabien95430.github.io/Application-Vin/. Le dépôt et les analyses de ventes sont donc publics. La cave et les notes personnelles restent sur l'iPhone et ne sont jamais envoyées dans le dépôt. Les fichiers sont statiques et pourront aussi être servis par le mini-PC.
+L'application est publiée par GitHub Pages depuis `main`, comme Mes Courses : https://fabien95430.github.io/Application-Vin/. Le dépôt et les analyses de ventes sont donc publics. La cave et les notes personnelles restent sur l'iPhone et ne sont jamais envoyées dans le dépôt. Seul l'envoi facultatif à HIE, décrit plus bas, fait sortir la cave du téléphone. Les fichiers sont statiques et pourront aussi être servis par le mini-PC.
 
 À chaque publication, changer `VERSION` dans `app/sw.js`.
 
@@ -24,6 +24,7 @@ L'application est publiée par GitHub Pages depuis `main`, comme Mes Courses : h
 - La cave a 58 places : 12 empilées (6, 5, 1) sur chacune des quatre clayettes du haut, 5 sur la cinquième, 5 en bas du meuble. Une cave de 30 places (version 1) est convertie à la lecture, chaque bouteille gardant sa clayette ; l'original reste sous la clé `macave-1-30-places`.
 - Une bouteille empilée sans appui est dessinée plus bas, dans le creux ; sa place enregistrée ne change pas.
 - « Enregistrer une copie » produit un fichier JSON avec un numéro de version. « Restaurer une copie » vérifie le fichier et demande confirmation avant de remplacer la cave.
+- « Relier à HIE » (facultatif, page Réglages) envoie à Home Assistant les vins rangés et leur place, après chaque changement et à l'ouverture, pour que la tablette propose un vin. Ni prix, ni notes, ni historique. L'adresse est saisie sur l'iPhone, gardée sous la clé `macave-hie`, et ne doit jamais être écrite dans ce dépôt (`app/donnees/maison.js`). Home Assistant répond aussi « reçu » à une adresse inconnue : l'application ne peut donc pas détecter une adresse périmée.
 - Le mode exemples utilise des vins fictifs et n'enregistre rien.
 
 ## Questions ouvertes
