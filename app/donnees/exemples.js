@@ -28,7 +28,7 @@ window.EXEMPLES = {
     ],
     histo: [
       { t: 'degustation', vin: 'maquette', n: 1, date: '2026-12-13' },
-      { t: 'achat', vin: 'ebauche', n: 6, date: '2026-11-28' },
+      { t: 'achat', vin: 'ebauche', n: 6, date: '2026-11-28', prix: 8.9 },
       { t: 'degustation', vin: 'esquisse', n: 1, date: '2026-11-21' },
       { t: 'ajout', vin: 'canevas', n: 4, date: '2026-10-17' }
     ]
