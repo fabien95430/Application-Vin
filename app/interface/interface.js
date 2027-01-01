@@ -31,7 +31,7 @@ const dessin = (v, c = 'b') => { const [type, haut, encre] = TYPES[v.couleur] ||
 const img = (id, c = 'b') => { const v = V()[id]; return v?.photo ? `<img class="${c} photo" src="${esc(v.photo)}" alt="" width="330" height="1100">` : demo && X0.vins[id] ? `<img class="${c}" src="interface/img/${id}.webp" alt="" width="330" height="1100">` : dessin(v || {}, c); };
 const imgRef = r => V()[r.vin] ? img(r.vin) : dessin({ ...r, couleur: 'Rouge' });
 const profil = () => L.profil(D.references, E.notes.filter(n => V()[n.vin]?.gout), V());
-let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region', pref = 'cepages', sceneCave = null, clayette = -1;
+let vue = 'achats', tri = 'note', neufs = [], filtre = null, rep = 'region', pref = 'cepages', volet = 'profil', sceneCave = null, clayette = -1;
 // À l'arrivée, la porte de la cave est fermée : elle s'ouvre quand on la touche.
 const FERMEE = { porte: 0, ouverte: false }; let reprisePorte = FERMEE;
 
@@ -118,18 +118,22 @@ function cave() {
   // Un filtre ou une bouteille en plus redessine la page : la feuille reste où elle était.
   if (hauteur) { $('#cave').scrollTop = hauteur; feuille(); $('#cave .defile').scrollTop = lu; }
 }
-// Goûts et statistiques sur une seule page : vins de référence, profil, préférences, puis la cave en chiffres et les dégustations.
+// Goûts et statistiques : les vins de référence, puis un seul volet à la fois (profil, cave en chiffres ou dégustations).
+const choix = (action, actif, l) => `<div class="choix">${l.map(([k, n]) => `<button data-a="${action}" data-v="${k}" aria-pressed="${actif === k}"><span>${n}</span></button>`).join('')}</div>`;
 function gouts() {
   const vins = V(), p = profil(), acc = (f) => { const m = {}; E.notes.filter(n => vins[n.vin]).forEach(n => f(vins[n.vin]).forEach(([k, w]) => { (m[k] ??= { s: 0, w: 0 }); m[k].s += n.note * (w || 1); m[k].w += w || 1; })); return Object.entries(m).map(([k, x]) => [k, x.s / x.w]).sort((a, b) => b[1] - a[1]).slice(0, 4); };
   const lst = a => a.map(([k, n]) => `<div class="pref"><span>${esc(k)}</span><span>${dec(n)} sur 5</span><span class="rail"><i style="width:${n * 20}%"></i></span></div>`).join('') || '<p class="ecart" style="padding:6px 0">À découvrir avec vos premières notes.</p>';
+  const volets = {
+    profil: () => `${barres(p)}<p class="ex" style="margin-top:8px">Estimation calculée à partir de vos vins de référence, puis des vins que vous notez.</p>
+  <h2 class="sec">Mes préférences</h2>${choix('pref', pref, [['cepages', 'Cépages'], ['app', 'Appellations']])}
+  ${lst(acc(pref === 'app' ? v => v.app === 'Appellation non précisée' ? [] : [[v.app, 1]] : v => v.cepages || []))}`,
+    cave: stats,
+    notes: () => `<button class="btn large" data-a="noter">Noter un vin</button><div style="margin-top:10px">${E.notes.map(n => `<div class="deg"><div class="h"><h3>${esc(vins[n.vin].nom)} ${vins[n.vin].mil}</h3><span class="app">${court(n.date)}</span></div>${etoiles(n.note)}${n.texte ? `<p>${esc(n.texte)}</p>` : ''}</div>`).join('') || '<p class="ecart" style="padding:6px 0">Aucune dégustation notée.</p>'}</div>${mouvements()}` };
   $('#gouts').innerHTML = `${haut('Goûts')}
   <div class="ref">${D.references.map((r, i) => `<article>${imgRef(r)}<h3>${esc(r.nom)}</h3><p>${esc(r.app)}, ${r.mil}</p><button data-a="ref" data-v="${i}" aria-label="Changer ${esc(r.nom)}">Changer</button></article>`).join('')}</div>
   ${D.references.length < S.MAX_REFERENCES ? '<div class="ajoutref"><button class="lien" data-a="choisirref" data-v="">Ajouter un vin de référence</button></div>' : ''}
-  <h2 class="sec">Mon profil</h2>${barres(p)}<p class="ex" style="margin-top:8px">Estimation calculée à partir de vos vins de référence, puis des vins que vous notez.</p>
-  <h2 class="sec">Mes préférences</h2><div class="onglets2 pres">${[['cepages', 'Cépages'], ['app', 'Appellations']].map(([k, n]) => `<button data-a="pref" data-v="${k}" aria-pressed="${pref === k}">${n}</button>`).join('')}</div>
-  <div style="margin-top:8px">${lst(acc(pref === 'app' ? v => v.app === 'Appellation non précisée' ? [] : [[v.app, 1]] : v => v.cepages || []))}</div>
-  ${stats()}
-  <div class="avec"><h2 class="sec">Mes dégustations</h2><button class="btn" data-a="noter">Noter un vin</button></div>${E.notes.map(n => `<div class="deg"><div class="h"><h3>${esc(vins[n.vin].nom)} ${vins[n.vin].mil}</h3><span class="app">${court(n.date)}</span></div>${etoiles(n.note)}${n.texte ? `<p>${esc(n.texte)}</p>` : ''}</div>`).join('') || '<p class="ecart" style="padding:6px 0">Aucune dégustation notée.</p>'}${mouvements()}`;
+  <div class="onglets2 trois volets">${[['profil', 'Profil'], ['cave', 'Ma cave'], ['notes', 'Dégustations']].map(([k, n]) => `<button data-a="volet" data-v="${k}" aria-pressed="${volet === k}">${n}</button>`).join('')}</div>
+  <div class="volet">${volets[volet]()}</div>`;
 }
 const VERBE = { achat: 'Achat', degustation: 'Dégustation', ajout: 'Ajout', correction: 'Correction' };
 const lignesHisto = l => { const vins = V(); return l.map(x => `<div class="his"><time>${court(x.date)}</time><span><b>${esc(vins[x.vin].nom)} ${vins[x.vin].mil}</b><br>${VERBE[x.t]}</span><span>${x.t === 'degustation' || x.t === 'correction' ? '−' : '+'}${x.n}</span></div>`).join(''); };
@@ -147,14 +151,14 @@ function stats() {
   // Un chiffre partiel dit toujours sur combien de bouteilles il porte.
   const sur = (nom, l) => l.length && l.length < t.length ? ` ${nom} sur ${pl(l.length, 'bouteille')}, ${t.length - l.length} non renseignée${t.length - l.length > 1 ? 's' : ''}.` : '';
   const chiffre = (nom, x) => `<p><b>${x}</b><span>${nom}</span></p>`;
-  let h = '<h2 class="sec">Ma cave</h2>';
+  let h = '';
   if (t.length) {
     const ph = L.compte(t.map(phaseDe)), grp = Object.entries(L.compte(t.map(id => String(vins[id][rep] || 'Non précisé')))).sort((a, b) => rep === 'mil' ? a[0] - b[0] : b[1] - a[1]), mx = Math.max(...grp.map(x => x[1]));
     h += `<div class="chiffres bilan">${chiffre(t.length > 1 ? 'Bouteilles' : 'Bouteille', t.length)}${chiffre('Valeur d’achat', pr.length ? nbr(Math.round(val)) + ' €' : '–')}${chiffre('Note Vivino', nt.length ? dec(nt.reduce((s, id) => s + vins[id].note, 0) / nt.length) : '–')}</div>
     <p class="ex" style="margin-top:8px">${pr.length ? `Prix moyen d’une bouteille : ${eur(val / pr.length)}.` : 'Prix à compléter dans les fiches.'}${sur('Prix', pr)}${sur('Note', nt)}</p>
     <h2 class="sec">Quand les boire</h2>${['À son apogée', 'Prêt à boire', 'À attendre', 'Passé', 'Période à compléter'].filter(k => ph[k]).map(k => `<button class="versfiltre" data-a="versphase" data-v="${k}" aria-label="${k}, ${pl(ph[k], 'bouteille')}, voir dans la cave">${ligne(k, ph[k], t.length, ph[k] + FLECHE)}</button>`).join('')}
-    <h2 class="sec">Répartition</h2><div class="onglets2 pres trois">${[['region', 'Région'], ['app', 'Appellation'], ['mil', 'Millésime']].map(([k, n]) => `<button data-a="rep" data-v="${k}" aria-pressed="${rep === k}">${n}</button>`).join('')}</div>
-    <div style="margin-top:8px">${grp.map(([k, n]) => ligne(esc(k), n, mx)).join('')}</div>`;
+    <h2 class="sec">Répartition</h2>${choix('rep', rep, [['region', 'Région'], ['app', 'Appellation'], ['mil', 'Millésime']])}
+    ${grp.map(([k, n]) => ligne(esc(k), n, mx)).join('')}`;
   } else h += `<div class="depart"><div class="flacons">${['Blanc', 'Rouge', 'Rosé'].map(couleur => dessin({ nom: 'Ma Cave', couleur })).join('')}</div><h2>${E.histo.length ? 'Votre cave est vide' : 'Votre cave commence ici'}</h2><p>Ajoutez une bouteille pour suivre sa valeur, sa note et le bon moment pour la boire.</p><button class="btn" data-a="nouveau">Ajouter une bouteille</button></div>`;
   return h;
 }
@@ -290,7 +294,7 @@ const A = {
   capture: v => { const o = D.toutes.find(x => x.vin === v), w = V()[v]; ouvre(`<h2 class="tp">Capture de l’offre</h2><p class="sous">${esc(w.nom)} ${w.mil}, lot de ${o.lot} à ${eur(o.prix)}</p>
     ${demo ? `<div class="capt">${img(v)}<div><b>${esc(w.nom)} ${w.mil}</b><p class="app">${esc(w.app)}<br>Lot de ${o.lot}</p><p style="margin-top:8px"><b>${eur(o.prix)}</b></p></div></div><p class="ex" style="margin-top:10px">Image d’exemple, ce n’est pas une capture Veepee.</p>` : o.capture ? `<img class="vraie" src="${esc(o.capture)}" alt="Capture Veepee de l’offre ${esc(w.nom)}">` : '<p class="ecart">Cette analyse ne contient pas de capture pour cette offre.</p>'}<button class="btn creux large" style="margin-top:20px" data-a="vin" data-v="${v}">Revenir à la fiche</button>`); },
   vente: v => { choisie = v; achats(); $('#achats').scrollTop = 0; }, relire: () => relis(),
-  filtre: v => { filtre = v || null; cave(); }, rep: v => { rep = v; gouts(); }, pref: v => { pref = v; gouts(); },
+  filtre: v => { filtre = v || null; cave(); }, rep: v => { rep = v; gouts(); }, pref: v => { pref = v; gouts(); }, volet: v => { volet = v; gouts(); },
   versphase: v => { filtre = v; cave(); va('cave'); $('#cave').scrollTop = 0; }, histo: () => ouvre(`<h2 class="tp">Historique</h2>${lignesHisto(E.histo)}`), achetes: () => page('historique'), nouveau: () => formulaire(null), placer: v => formulaire(+v),
   ranger: v => { E.attente.splice(E.attente.indexOf(v), 1); E.cave[enCours] = v; neufs = [enCours]; dlg.close(); rendre(); },
   remettre: v => { poser(v, 1); E.histo.unshift({ t: 'ajout', vin: v, n: 1, date: jour() }); rendre(); EFFETS.ajoute(dlg, enCave(v)); /* la fiche reste ouverte : la bouteille apparaît dans la rangée */ },
