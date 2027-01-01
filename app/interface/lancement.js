@@ -5,7 +5,7 @@ window.LANCEMENT = (() => {
   // Image du verre, en points : sa taille, le haut du verre, la surface du vin, et là où tombe la goutte.
   const IL = 460, IH = 1000, BORD = 387, VIN = 584.5, FILET = 241, COIN_RONDS = [110, 458], NR = 51, MILIEU = 229.7, RX = 106.5, RY = 17;
   // Instants, en secondes : début du bandeau, goutte dans le vin, attente du toucher ; puis, après le toucher, début du fondu et fin de tout.
-  const DB = .3, IMPACT = 1.357, C0 = 2.5, FONDU = .7, FIN = 1.5;
+  const DB = .5, IMPACT = 1.557, C0 = 2.7, FONDU = .7, FIN = 1.5;
   const el = document.getElementById('lance'), cv = el.querySelector('canvas'), ouvrir = el.querySelector('button'), mot = el.querySelector('label'), c = cv.getContext('2d');
   const page = document.getElementById('cave'); let jeu = 0, plein, ronds, g, nom, redessine;
   const borne = x => Math.max(0, Math.min(1, x)), part = (t, a, b) => borne((t - a) / (b - a));
@@ -39,14 +39,20 @@ window.LANCEMENT = (() => {
     // La zone à toucher couvre le vin, avec un peu de marge.
     Object.assign(ouvrir.style, { left: g.x + (MILIEU - 117) * s + 'px', top: g.y + (VIN - 49) * s + 'px', width: 234 * s + 'px', height: 188 * s + 'px' });
     el.style.backgroundSize = `100% 110px, auto ${IH * s}px`; el.style.backgroundPosition = `0 0, ${g.x}px ${g.y}px`;
-    // Le haut du ciel se fond dans la couleur que prend la zone de l'heure : l'image semble monter jusqu'en haut de l'écran.
-    g.ciel = c.createLinearGradient(0, 0, 0, 110); g.ciel.addColorStop(0, '#d1cfcc'); g.ciel.addColorStop(1, 'rgba(209,207,204,0)');
   }
   const place = (i, x = 0, y = 0) => c.drawImage(i, g.x + x * g.s, g.y + y * g.s, i.width / 2 * g.s, i.height / 2 * g.s);
 
+  /* iOS n'affiche qu'une couleur unie derrière l'heure. Le haut de l'image se fond toujours dans cette couleur : d'abord le ciel, qui semble monter
+     jusqu'en haut de l'écran, puis le bordeaux, qui y vient en douceur et d'où descend le bandeau. */
+  function haut(t) {
+    const k = lisse(part(t, 0, DB + .06)), z = [209, 207, 204].map((v, i) => Math.round(v + ([74, 14, 26][i] - v) * k)).join();
+    document.documentElement.style.setProperty('--zone', `rgb(${z})`);
+    const f = c.createLinearGradient(0, 0, 0, 110); for (let i = 0; i <= 5; i++) f.addColorStop(i / 5, `rgba(${z},${1 - lisse(i / 5)})`); c.fillStyle = f; c.fillRect(0, 0, g.w, 110);
+  }
+
   /* Le verre, immobile, puis les ronds de la goutte : 48 images par seconde. */
   function verre(t) {
-    const j = 1 + Math.floor((t - IMPACT) * 48); place(plein); c.fillStyle = g.ciel; c.fillRect(0, 0, g.w, 110);
+    const j = 1 + Math.floor((t - IMPACT) * 48); place(plein); haut(t);
     if (j > 0 && j <= NR) { const b = ronds.image(j); if (b) place(b, ...COIN_RONDS); }
   }
 
@@ -62,9 +68,9 @@ window.LANCEMENT = (() => {
   function bandeau(t) {
     const u = t - DB, W = g.w; if (u <= 0) return;
     const ombre = .16 * borne((u - .1) / .2); if (ombre) { nappe(u); c.strokeStyle = `rgba(40,12,12,${ombre / 14})`; for (let k = 1; k <= 14; k++) { c.lineWidth = 4 * k; c.stroke(); } }
-    if (u < 1.5) { nappe(u + .013); c.fillStyle = `rgba(140,26,46,${.85 * (1 - part(u, .8, 1.4))})`; c.fill(); }
+    if (u < 1.5) { nappe(u + .013); c.fillStyle = `rgba(140,26,46,${.85 * part(u, .03, .2) * (1 - part(u, .8, 1.4))})`; c.fill(); }
     const f = c.createLinearGradient(0, g.bas - 213, 0, g.bas - 1); f.addColorStop(0, '#4a0e1a'); f.addColorStop(1, '#5a1120'); nappe(u); c.fillStyle = f; c.fill();
-    const a = .5 * (1 - part(u, .5, 1.5)); if (a > 0) { c.save(); c.clip(); c.translate(g.fx, bord(g.fx, u) - 26); c.scale(1, 34 / 150); const l = c.createRadialGradient(0, 0, 0, 0, 0, 150); l.addColorStop(0, `rgba(190,50,70,${a})`); l.addColorStop(.55, `rgba(190,50,70,${a * .45})`); l.addColorStop(1, 'rgba(190,50,70,0)'); c.fillStyle = l; c.fillRect(-150, -150, 300, 300); c.restore(); }
+    const a = .5 * part(u, .05, .3) * (1 - part(u, .5, 1.5)); if (a > 0) { c.save(); c.clip(); c.translate(g.fx, bord(g.fx, u) - 26); c.scale(1, 34 / 150); const l = c.createRadialGradient(0, 0, 0, 0, 0, 150); l.addColorStop(0, `rgba(190,50,70,${a})`); l.addColorStop(.55, `rgba(190,50,70,${a * .45})`); l.addColorStop(1, 'rgba(190,50,70,0)'); c.fillStyle = l; c.fillRect(-150, -150, 300, 300); c.restore(); }
     // Filet doré : il se trace du centre vers les bords, puis un éclat le parcourt.
     const l = (W / 2 + 13) * doux(part(u, .35, 1.15)), k = part(u, 1.05, 1.75); if (l <= 0) return;
     const e = c.createLinearGradient(0, 0, W, 0); e.addColorStop(0, '#c9a25a'); if (k > 0 && k < 1) { e.addColorStop(Math.max(.001, k - .14), '#c9a25a'); e.addColorStop(k, '#fff3d0'); e.addColorStop(Math.min(.999, k + .14), '#c9a25a'); } e.addColorStop(1, '#c9a25a');
@@ -106,7 +112,7 @@ window.LANCEMENT = (() => {
 
   function image(t) {
     cv.style.opacity = 1; c.setTransform(g.d, 0, 0, g.d, 0, 0); verre(t); goutte(t); bandeau(t);
-    el.classList.toggle('nom', t > DB); lettres(t);
+    lettres(t);
   }
 
   // « suite » vient de la page : cave (elle s'ouvre sur la cave), prepare, prete, finie (la page prend la main).

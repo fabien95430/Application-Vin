@@ -8,8 +8,8 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#e9dcc6}
 /* iOS peint la zone de l'heure avec la couleur du document : elle suit l'écran affiché. Au lancement, c'est le ciel (#d1cfcc),
-   dans lequel se fond le haut de l'image ; elle passe au bordeaux d'un coup, à l'instant où le bandeau descend. */
-@media(max-width:559px){html,body{background:var(--ivoire);transition:background-color .3s}html:has(#lance:not(.fin)),html:has(#lance:not(.fin)) body{background:#d1cfcc;transition:none}html:has(#lance.nom:not(.fin)),html:has(#lance.nom:not(.fin)) body{background:#4a0e1a}html:has(dialog[open]),html:has(dialog[open]) body{background:#91847e}html.bandeau,html.bandeau body{background:#4a0e1a}html.bandeau:has(dialog[open]),html.bandeau:has(dialog[open]) body{background:#390e13}}
+   dans lequel se fond le haut de l'image ; puis le bordeaux y vient en douceur (--zone, réglée par lancement.js) avant que le bandeau descende. */
+@media(max-width:559px){html,body{background:var(--ivoire);transition:background-color .3s}html:has(#lance:not(.fin)),html:has(#lance:not(.fin)) body{background:var(--zone,#d1cfcc);transition:none}html:has(dialog[open]),html:has(dialog[open]) body{background:#91847e}html.bandeau,html.bandeau body{background:#4a0e1a}html.bandeau:has(dialog[open]),html.bandeau:has(dialog[open]) body{background:#390e13}}
 body{color:var(--encre);font:400 16px/1.5 var(--texte);-webkit-text-size-adjust:100%}
 h1,h2,h3,.did{font-family:var(--titre);font-variant-numeric:lining-nums;font-weight:500;line-height:1.12;margin:0;letter-spacing:-.005em}
 p{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit;touch-action:manipulation}
