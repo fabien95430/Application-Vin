@@ -19,25 +19,25 @@ p{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor
 .vue{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--haut) + 22px + var(--flou)/2) 20px calc(var(--nav) + 26px);opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s .28s;scrollbar-width:none}
 .vue::-webkit-scrollbar{display:none}.vue.on{opacity:1;visibility:visible;transition:opacity .28s ease}
 .vue.liste-ouverte{padding-bottom:calc(var(--nav) + 84px)}
-.tete{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}.tete h1{font-size:32px}
 .sous{color:var(--doux);font-size:15px;margin-top:4px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:22px;background:var(--vin);color:#fbf5ea;font-weight:500;font-size:14px;white-space:nowrap;transition:background .2s,color .2s}
 .btn:active{background:var(--vin2)}.btn.creux{background:none;color:var(--vin);box-shadow:inset 0 0 0 1px var(--vin)}.btn.large{width:100%;min-height:50px;border-radius:25px;font-size:15px}
 .lien{color:var(--vin);font-weight:400;font-size:14px;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-decoration-color:var(--or);text-decoration-thickness:1px;text-underline-offset:5px}
 .onglets2{display:grid;grid-template-columns:1fr 1fr;margin:14px 0 0;border-bottom:1px solid var(--sable)}
 .onglets2 button{min-height:46px;text-align:center;color:var(--doux);font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px}.onglets2 [aria-pressed=true]{color:var(--vin);border-color:var(--vin);font-weight:500}
-.expl{margin-top:14px}.choix{margin:12px 0 0;position:relative}.choix select{margin-top:0}
+.choix{margin:12px 0 0;position:relative}.choix select{margin-top:0}
 .etapes{list-style:none;counter-reset:e;margin:26px 0 30px;padding:0}.etapes li{counter-increment:e;position:relative;padding:18px 0 18px 48px;border-bottom:1px solid var(--sable)}.etapes li::before{content:counter(e);position:absolute;left:4px;top:18px;font:500 28px/1 var(--titre);font-variant-numeric:lining-nums;color:var(--vin)}.etapes h2{font-size:19px}.etapes p{color:var(--doux);margin-top:4px}
-/* Haut de la page Achats : le bandeau de la page Cave (mêmes titre, dégradé, hauteur et filet doré), avec le verre qu'elle montre quand sa feuille est montée. */
-#achats{padding-top:0}.achats-haut{position:sticky;top:0;z-index:1;display:grid;grid-template-rows:90px 66px;margin:0 -20px;padding:var(--marge) 20px 0;color:#f7ead4}.achats-haut::after{content:'';background:var(--verre) center 0 no-repeat}
-.achats-haut::before{content:'';position:absolute;z-index:-1;left:0;right:0;top:calc(var(--marge) - 400px);height:554px;background:linear-gradient(#4a0e1a 340px,var(--vin) 552px);border-bottom:2px solid var(--or)}
-.achats-haut h1{grid-area:1/1;display:grid;place-items:center;padding-bottom:calc(var(--flou)*.45);font-size:59px;white-space:nowrap}
-.achats-haut+.sous{margin-top:18px}
+/* Haut des pages Achats, Goûts et Réglages : le bandeau de la page Cave (mêmes titre, dégradé, hauteur et filet doré), avec le verre qu'elle montre quand sa feuille est montée. */
+:is(#achats,#gouts,#reglages){padding-top:0}.haut{position:sticky;top:0;z-index:1;display:grid;grid-template-rows:90px 66px;margin:0 -20px;padding:var(--marge) 20px 0;color:#f7ead4}.haut::after{content:'';background:var(--verre) center 0 no-repeat}
+.haut::before{content:'';position:absolute;z-index:-1;left:0;right:0;top:calc(var(--marge) - 400px);height:554px;background:linear-gradient(#4a0e1a 340px,var(--vin) 552px);border-bottom:2px solid var(--or)}
+.haut h1{grid-area:1/1;display:grid;place-items:center;padding-bottom:calc(var(--flou)*.45);font-size:59px;white-space:nowrap}
+.haut+.sous{margin-top:18px}.haut+.sec{margin-top:24px}
+.avec{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:34px 0 6px}.avec .sec{margin:0}
 /* Les noms des colonnes classent la liste et restent sous le bandeau. */
 .colonnes{position:sticky;top:calc(var(--marge) + 156px);z-index:1;display:flex;justify-content:flex-end;gap:10px;margin:0 -20px;padding:4px 20px 0;background:linear-gradient(var(--sable),var(--sable)) center bottom/calc(100% - 40px) 1px no-repeat var(--ivoire)}
 .colonnes button{width:50px;min-height:44px;text-align:center;font-size:15px;color:var(--doux);white-space:nowrap}.colonnes button+button{width:84px}.colonnes [aria-pressed=true]{color:var(--vin);font-weight:500}.colonnes [aria-pressed=true]::after{content:'';display:inline-block;width:6px;height:6px;margin-left:6px;border:solid var(--or);border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg)}
-/* D'Achats à Cave, les pages se croisent en fondu : le même bandeau, dessous, évite qu'il pâlisse. Écran trop bas : le bandeau défile avec la page. */
-@media(min-height:561px){.bandeau #app{background:linear-gradient(#4a0e1a 340px,var(--vin) 552px) 0 calc(var(--marge) - 400px)/100% 552px no-repeat var(--ivoire)}}@media(max-height:560px){.achats-haut,.colonnes{position:relative;top:0}}
+/* D'un onglet à l'autre, les pages se croisent en fondu : le même bandeau, dessous, évite qu'il pâlisse. Écran trop bas : le bandeau défile avec la page. */
+@media(min-height:561px){.bandeau #app{background:linear-gradient(#4a0e1a 340px,var(--vin) 552px) 0 calc(var(--marge) - 400px)/100% 552px no-repeat var(--ivoire)}}@media(max-height:560px){.haut,.colonnes{position:relative;top:0}}
 /* offres */
 .nl{font-size:14px;line-height:1.35;color:var(--doux);margin-top:10px}.nl b{color:var(--encre);font-weight:500}
 .prix b{font:500 19px/1.1 var(--titre);font-variant-numeric:lining-nums}.prix span{color:var(--doux);font-size:14px}
@@ -94,7 +94,7 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.25;s
 .cave3d-hit[aria-pressed=true]{z-index:2}.cave3d-hit:active{background:#ffffff08}
 .cave3d-detail{margin:2px 0 14px}.cave3d-detail-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.cave3d-detail-tete h2{font-size:20px}.cave3d-detail-tete .lien{min-height:44px}
 .cave3d-bouteilles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 10px}.cave3d-vin,.cave3d-place-libre{min-height:179px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 2px 7px;gap:4px}.cave3d-vin-image{height:150px;width:auto;max-width:95%;object-fit:contain;filter:drop-shadow(0 5px 5px #47291b18)}.cave3d-vin b{font:500 13px/1.2 var(--titre);color:var(--encre);overflow-wrap:anywhere}.cave3d-vin span,.cave3d-place-libre span{font-size:12px;color:var(--doux)}.cave3d-place-libre{justify-content:center;min-height:130px;border:1px dashed var(--sable);border-radius:14px}.cave3d-place-libre .cave3d-plus{font-size:27px;color:var(--or)}
-.sec{font-size:20px;margin:34px 0 6px}
+.sec{font-size:22px;color:var(--vin);margin:34px 0 6px}
 .lig{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:13px 0;border-bottom:1px solid var(--sable)}.lig .b{height:84px;width:auto}
 .lig h3{font-size:17px}.lig .q{font:500 20px/1 var(--titre);color:var(--vin);font-variant-numeric:lining-nums}
 .puces{display:flex;gap:8px;overflow-x:auto;margin:14px -20px 0;padding:0 20px;scrollbar-width:none}.puces::-webkit-scrollbar{display:none}
@@ -131,21 +131,20 @@ label{display:block;font-size:14px;color:var(--doux);margin-top:14px}input,selec
 .qte{display:flex;align-items:center;gap:6px}.qte button{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--sable);text-align:center;font-size:20px}.qte output{min-width:64px;text-align:center;font:500 18px var(--titre);font-variant-numeric:lining-nums}
 .capt{position:relative;margin-top:16px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--sable);padding:18px;display:grid;grid-template-columns:86px 1fr;gap:18px;align-items:center}.capt .b{width:80px}
 /* goûts */
-.ref .b{width:auto}.ref{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:18px -20px 0;padding:24px 20px;background:var(--beige)}.ref article{display:grid;justify-items:center;text-align:center;align-content:start}.ref .b{height:216px;filter:drop-shadow(0 10px 8px rgba(66,32,16,.28))}.ref h3{font-size:18px;margin-top:16px}.ref p{font-size:14px;color:var(--doux);margin-top:5px;line-height:1.4}
+/* Chaque vin de référence dans son cadre doré, sur le fond de la page. */
+.ref{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px;text-align:center}.ref article{display:flex;flex-direction:column;border:1px solid var(--or);border-radius:18px;padding-top:18px;overflow:hidden}.ref .b{display:block;height:190px;width:auto;margin:0 auto 14px;filter:drop-shadow(0 9px 8px rgba(66,32,16,.28))}.ref h3{font-size:17px;padding:0 8px}.ref p{font-size:13px;line-height:1.5;color:var(--doux);margin:3px 0 12px;padding:0 8px;text-wrap:balance}
+.ref button{margin-top:auto;min-height:46px;text-align:center;font-size:14px;color:var(--vin);border-top:1px solid var(--sable);transition:opacity .2s}.ref button:active{opacity:.5}.ajoutref{text-align:center;margin-top:8px}
 .deg{padding:14px 0;border-bottom:1px solid var(--sable)}.deg h3{font-size:17px}.deg .h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.deg p{font-size:15px;margin-top:4px}
 .pref{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:9px 0;font-size:15px}.pref .rail{grid-column:1/-1}.pref span:nth-child(2){color:var(--doux);font-variant-numeric:tabular-nums}
-.ref article:only-child{grid-column:1/-1}
+.ref article:only-child{grid-column:1/-1;justify-self:center;width:50%}
 .curs span{color:var(--encre);font-size:15px}.curs input{-webkit-appearance:none;appearance:none;min-height:36px;margin:0;padding:0;border:0;background:none}.curs input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--sable)}.curs input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:var(--vin);border:3px solid #fdfaf3;box-shadow:0 1px 5px rgba(66,32,16,.35)}.curs small{display:flex;justify-content:space-between;font-size:13px;margin-top:-4px}.curs small span{color:var(--doux);font-size:13px}
 /* statistiques et réglages */
-.total{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:14px 0 22px;border-bottom:1px solid var(--sable)}.total .did{font-size:88px;line-height:.86;color:var(--vin);font-variant-numeric:lining-nums;letter-spacing:-.03em}.total p{color:var(--doux);margin-top:14px;line-height:1.35}
+.bilan{grid-template-columns:repeat(3,1fr);text-align:center}.bilan p+p{padding-left:0}.bilan b{color:var(--vin)}
 .flacons{display:flex;align-items:flex-end;justify-content:center}.flacons .b{height:176px;width:auto;filter:drop-shadow(0 8px 7px rgba(66,32,16,.24))}.flacons .b+.b{margin-left:10px}
-.chiffre{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:58px;padding:8px 0;border-bottom:1px solid var(--sable);font-size:15px}.chiffre small,.reg small{display:block;font-size:13px;line-height:1.35;color:var(--doux)}.chiffre b{flex:none;font:500 20px/1.1 var(--titre);font-variant-numeric:lining-nums}.chiffre em{font-style:normal;font-size:14px;color:var(--orf)}
-.versfiltre{display:block;width:100%}.versfiltre svg{width:11px;margin-left:8px;fill:none;stroke:var(--or);stroke-width:1.4}.onglets2.trois{grid-template-columns:repeat(3,1fr);margin-top:4px}
+.versfiltre{display:block;width:100%}.versfiltre svg{width:11px;margin-left:8px;fill:none;stroke:var(--or);stroke-width:1.4}.onglets2.pres{margin-top:4px}.onglets2.trois{grid-template-columns:repeat(3,1fr)}
 .depart{display:grid;justify-items:center;text-align:center;padding:30px 0 18px}.depart .flacons .b{height:210px}.depart .flacons .b:nth-child(2){height:240px}.depart .flacons .b+.b{margin-left:20px}.depart h2{font-size:25px;margin-top:26px}.depart p{color:var(--doux);max-width:32ch;margin:8px 0 20px}
-.reg{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:58px;margin:0;padding:8px 0;border-bottom:1px solid var(--sable);font-size:15px;color:var(--encre);cursor:pointer}.reg svg{flex:none;width:14px;fill:none;stroke:var(--or);stroke-width:1.4}
-/* Réglages et historique : titres bordeaux soulignés d'or, textes bien lisibles. */
-:is(#reglages,#historique) .sec{font-size:25px;font-weight:600;color:var(--vin);padding-bottom:8px;border-bottom:1.5px solid var(--or);margin-bottom:0}#reglages .reg{min-height:68px;font-size:17px;font-weight:600}#reglages .reg small{font-size:15px;font-weight:400;color:var(--encre);margin-top:2px}#reglages .reg svg{width:16px;stroke:var(--vin);stroke-width:1.6}
-#historique .tete{justify-content:flex-start;gap:4px}#historique .tete h1{font-size:30px}#historique .app{color:var(--encre)}#historique .q{font-size:18px;white-space:nowrap}.retour{flex:none;width:44px;height:44px;margin-left:-14px;display:grid;place-items:center}.retour:active{opacity:.5}.retour svg{width:26px;fill:none;stroke:var(--vin);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.reg{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:66px;margin:0;padding:10px 0;border-bottom:1px solid var(--sable);font:500 18px/1.2 var(--titre);color:var(--encre);cursor:pointer}.reg small{display:block;margin-top:4px;font:400 14px/1.4 var(--texte);color:var(--doux)}.reg svg{flex:none;width:14px;fill:none;stroke:var(--or);stroke-width:1.4}
+.tete{display:flex;align-items:center;gap:4px;min-height:48px}.tete h1{font-size:32px}#historique .q{white-space:nowrap}.retour{flex:none;width:44px;height:44px;margin-left:-14px;display:grid;place-items:center}.retour:active{opacity:.5}.retour svg{width:26px;fill:none;stroke:var(--vin);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .his{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;padding:12px 0;border-bottom:1px solid var(--sable);font-size:15px}.his time{color:var(--doux)}.his b{font-weight:500}
 #dit{position:absolute;left:50%;bottom:calc(var(--nav) + 70px);opacity:0;transform:translate(-50%,16px);pointer-events:none;background:var(--encre);color:#fbf5ea;border-radius:22px;padding:11px 20px;font-size:15px;transition:transform .35s,opacity .3s;width:max-content;max-width:88%;text-align:center;z-index:3}#dit.on{transform:translate(-50%,0);opacity:1}
 /* ouverture : le verre, puis la page Cave en fondu */
