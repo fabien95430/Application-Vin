@@ -9,13 +9,13 @@
 <link rel="stylesheet" href="interface/style.css"></head><body>
 <div id="heure" aria-hidden="true"></div>
 <div id="app">
-<main><section class="vue" id="achats" aria-label="Achats"></section><section class="vue" id="cave" aria-label="Cave"></section><section class="vue" id="gouts" aria-label="Goûts"></section><section class="vue" id="stats" aria-label="Statistiques"></section></main>
+<main><section class="vue" id="achats" aria-label="Achats"></section><section class="vue" id="cave" aria-label="Cave"></section><section class="vue" id="gouts" aria-label="Goûts et statistiques"></section><section class="vue" id="reglages" aria-label="Réglages"></section></main>
 <button id="barre" class="off" data-a="liste"></button>
 <nav aria-label="Navigation">
 <button data-a="onglet" data-v="achats"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM8.500 8V6.500a3.500 3.500 0 017 0V8"/></svg>Achats</button>
 <button data-a="onglet" data-v="cave"><svg viewBox="0 0 24 24"><path d="M10 2.500h4M10.300 2.500v6C8.300 10 7.500 11 7.500 13v8.500h9V13c0-2-.8-3-2.800-4.500v-6M7.500 14.500h9M7.500 18.500h9"/></svg>Cave</button>
 <button data-a="onglet" data-v="gouts"><svg viewBox="0 0 24 24"><path d="M7.500 3h9c1.200 5.500.3 10.500-4.500 10.500S6.300 8.500 7.500 3zM12 13.500V21M8.500 21h7M7 8.500h10"/></svg>Goûts</button>
-<button data-a="onglet" data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Statistiques</button></nav>
+<button data-a="onglet" data-v="reglages"><svg viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg>Réglages</button></nav>
 <div id="dit" role="status"></div>
 <div id="lance"><canvas aria-label="Une goutte de vin rouge tombe dans un verre devant un coucher de soleil" role="img"></canvas><button id="toucher-vin" aria-label="Toucher le vin"></button><label for="toucher-vin" aria-hidden="true">Toucher le vin</label></div>
 <dialog id="fiche" aria-label="Fiche" aria-modal="true" tabindex="-1" autofocus></dialog><div id="voile" data-a="fermer" aria-hidden="true"></div>
