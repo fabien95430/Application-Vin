@@ -203,14 +203,12 @@ const ouvre = h => { dlg.classList.remove('fixe'); dlg.innerHTML = X + `<div cla
 // Fiche d'un vin : tout se lit d'un coup, le nom et les actions restent fixes.
 const enCave = id => [...E.cave, ...E.attente].filter(x => x === id).length;
 const maj = t => t ? t[0].toUpperCase() + t.slice(1) : '', min = t => t ? t[0].toLowerCase() + t.slice(1) : '';
-// Quand le boire : les dates clés à distance égale, l'apogée en doré, le point sur l'année en cours. Sans année d'apogée, on ne l'invente pas : rien n'est doré.
-const temps = g => { const [deb, top, fin] = g, l = 350, monte = top > deb;
-  const cles = [[deb, top && !monte ? 'Apogée' : 'Prêt'], ...(monte ? [[top, 'Apogée']] : []), ...(fin > (top || deb) ? [[fin, 'Fin']] : [])];
-  // Avant la première date ou après la dernière, l'année en cours prend sa propre place au bout de la ligne.
-  const pas = cles.map(([y]) => y); if (AN < pas[0]) pas.unshift(AN); if (AN > pas.at(-1)) pas.push(AN);
-  const place = i => pas.length > 1 ? l * i / (pas.length - 1) : l / 2, x = y => { const i = pas.findIndex(p => p >= y); return +(pas[i] === y ? place(i) : place(i - 1) + (place(i) - place(i - 1)) * (y - pas[i - 1]) / (pas[i] - pas[i - 1])).toFixed(1); };
-  const cale = v => v === 0 ? 'start' : v === l ? 'end' : 'middle', bout = cles.at(-1)[0];
-  return `<svg class="temps" viewBox="0 0 ${l} 62" role="img" aria-label="${cles.map(([y, t]) => `${t} : ${y}`).join(', ')}. Nous sommes en ${AN}."><path d="M${x(deb)} 20H${x(bout)}"/>${top ? `<path class="apogee" d="M${x(top)} 20H${x(bout)}"/>` : ''}${cles.map(([y]) => `<path class="cran" d="M${x(y)} 15v10"/>`).join('')}<circle cx="${x(AN)}" cy="20" r="6.5"/><text class="ici" x="${x(AN)}" y="7" text-anchor="${cale(x(AN))}">${AN}</text>${cles.map(([y, t]) => `<text x="${x(y)}" y="45" text-anchor="${cale(x(y))}"><tspan class="an">${y}</tspan><tspan x="${x(y)}" dy="16">${t}</tspan></text>`).join('')}</svg>`; };
+// Quand le boire : les dates clés sur une seule ligne, l'apogée en doré, le point sur l'année en cours. Sans année d'apogée, on ne l'invente pas : rien n'est doré.
+const temps = g => { const [deb, top, fin] = g, monte = top > deb, point = (x = 50) => `<u style="left:${x}%"></u>`;
+  const cles = [[deb, top && !monte ? 'Apogée' : 'Prêt'], ...(monte ? [[top, 'Apogée']] : []), ...(fin > (top || deb) ? [[fin, 'Fin']] : [])], der = cles.at(-1)[0];
+  // Le point reste un peu à l'écart des dates, même au début ou à la fin d'un trait.
+  const trait = (d, f) => `<i${top && d >= top ? ' class="apogee"' : ''}>${AN >= d && (AN < f || AN === f && f === der) ? point(12 + 76 * (AN - d) / (f - d)) : ''}</i>`;
+  return `<div class="temps" role="img" aria-label="${cles.map(([y, t]) => `${t} : ${y}`).join(', ')}. Nous sommes en ${AN}.">${AN < deb ? `<s>${point()}</s>` : ''}${cles.map(([y, t], i) => `<span>${t} <b>${y}</b></span>${cles[i + 1] ? trait(y, cles[i + 1][0]) : ''}`).join('')}${AN > der || cles.length < 2 && AN === der ? `<s>${point()}</s>` : ''}</div>`; };
 function fiche(id) {
   const v = V()[id], q = enCave(id), o = vue === 'achats' && D.toutes.find(x => x.vin === id), prix = o ? L.unitaire(o) : E.prix[id];
   const modifier = E.vins[id] ? `<button class="lien" data-a="modifier" data-v="${id}">Modifier la fiche</button>` : '';
