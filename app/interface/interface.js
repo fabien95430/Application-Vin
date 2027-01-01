@@ -46,7 +46,7 @@ const ligneOffre = (o, v, p) => `<button class="offre" data-a="vin" data-v="${o.
 const haut = titre => `<header class="haut"><h1>${titre}</h1></header>`;
 function achats() {
   const choix = !demo && ventes.length > 1 ? `<label class="choix"><span class="cache">Vente affichée</span><select id="choixvente">${ventes.map(v => `<option value="${esc(v.dossier)}" ${v === vente() ? 'selected' : ''}>${esc(v.nom)}, ${court(v.date)}</option>`).join('')}</select></label>` : '';
-  if (!D.offres.length) { $('#barre').classList.add('off');
+  if (!D.offres.length) { barreListe();
     const vide = lecture !== 'encours' && lecture !== 'echec' && !ventes.length && !illisibles.length;
     const [t, m] = lecture === 'encours' ? ['', ''] : lecture === 'echec' ? ['Analyses indisponibles', 'Vérifiez votre connexion, puis réessayez.'] : illisibles.length && !ventes.length ? ['Analyse illisible', `Le fichier ${illisibles[0]} ne respecte pas le format attendu.`] : ventes.length ? ['Aucune offre lisible', vente().erreurs.slice(0, 5).join('. ')] : ['', ''];
     $('#achats').innerHTML = `${haut('Achats')}${choix}${vide ? `<p class="sous">Aucune vente pour le moment.</p><ol class="etapes"><li><h2>Envoyez la vidéo</h2><p>Filmez une vente Veepee et envoyez-la à ChatGPT.</p></li><li><h2>Choisissez vos vins</h2><p>Les offres s’affichent ici, de la mieux notée à la moins bien notée.</p></li><li><h2>Confirmez l’achat</h2><p>Après la commande sur Veepee, les bouteilles entrent dans votre cave.</p></li></ol><button class="btn creux large" data-a="demo" data-v="1">Voir avec des exemples</button>`
@@ -62,9 +62,15 @@ function achats() {
   h += ok.length ? ok.map(o => ligneOffre(o, vins[o.vin], p)).join('') : `<p class="ecart">${valides.length ? 'Le goût de ces vins n’est pas renseigné.' : 'Aucune offre ne correspond à vos critères.'}</p>${valides.length ? '' : '<button class="btn creux" data-a="criteres">Changer les critères</button>'}`;
   if (ecartes) h += `<details class="ecart"><summary>${pl(ecartes, 'offre')} non affichée${ecartes > 1 ? 's' : ''}</summary><ul>${non.map(o => `<li>${esc(vins[o.vin].nom)} : ${o.rejet.join(', ')}</li>`).join('')}${sansGout.map(o => `<li>${esc(vins[o.vin].nom)} : goût non renseigné</li>`).join('')}${erreurs.map(x => `<li>À corriger dans l’analyse. ${esc(x)}</li>`).join('')}</ul></details>`;
   $('#achats').innerHTML = h;
-  const sel = D.toutes.filter(o => E.liste.includes(o.vin)), b = $('#barre'), vis = vue === 'achats' && sel.length;
-  b.classList.toggle('off', !vis); $('#achats').classList.toggle('liste-ouverte', !!sel.length);
+  barreListe();
+}
+// « Voir ma liste » n'existe que sur Achats. Au changement d'onglet, elle est là d'emblée ; elle monte seulement quand un vin rejoint la liste.
+function barreListe(dEmblee) {
+  const sel = D.offres.length ? D.toutes.filter(o => E.liste.includes(o.vin)) : [], b = $('#barre');
+  if (dEmblee) b.style.transition = 'none';
+  b.classList.toggle('off', vue !== 'achats' || !sel.length); $('#achats').classList.toggle('liste-ouverte', !!sel.length);
   if (sel.length) b.innerHTML = `<b>Voir ma liste</b><span>${pl(sel.length, 'lot')}, ${eur(sel.reduce((s, o) => s + o.prix, 0))}</span>`;
+  if (dEmblee) { b.offsetWidth; b.style.transition = ''; }
 }
 const phaseDe = id => { const g = V()[id].garde; return g ? L.phase(g, AN) : 'Période à compléter'; };
 // Étiquette posée sur la bouteille en volume : la zone d'étiquette de la vraie photo, sinon le nom enregistré.
@@ -191,7 +197,7 @@ const feuille = () => { const v = $('#cave'), f = v.querySelector('.feuille'); i
   // Montée, sa liste défile ; redescendue, elle repart du début.
   v.classList.toggle('montee', reste < 2); if (!v.scrollTop) f.querySelector('.defile').scrollTop = 0; };
 $('#cave').addEventListener('scroll', feuille, { passive: true });
-const va = n => { vue = n; if (ONGLETS.includes(n)) origine = n; const o = origine; bandeau(); montreCave(); $('nav').style.setProperty('--onglet', ONGLETS.indexOf(o)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === o ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
+const va = n => { vue = n; if (ONGLETS.includes(n)) origine = n; const o = origine; bandeau(); montreCave(); $('nav').style.setProperty('--onglet', ONGLETS.indexOf(o)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === o ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); barreListe(true); };
 const page = n => { $('#' + n).scrollTop = 0; va(n); };
 // Application installée : iOS peut annoncer une hauteur trop courte alors que la page passe sous l'heure.
 // La marge du haut n'existe que dans ce cas ; on prend alors la hauteur réelle de l'écran.
