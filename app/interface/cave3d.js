@@ -311,7 +311,7 @@ window.CAVE3D = (() => {
     if (photo) { const [a, b, l, h] = e.zone; c.drawImage(photo, a * photo.naturalWidth, b * photo.naturalHeight, l * photo.naturalWidth, h * photo.naturalHeight, 0, 0, TX, TY); }
     else {
       c.strokeStyle = '#a37f3c'; c.lineWidth = 3; c.strokeRect(9, 9, TX - 18, TY - 18); c.lineWidth = 1; c.strokeRect(15, 15, TX - 30, TY - 30); c.textAlign = 'center'; c.textBaseline = 'middle';
-      const l = e.lignes, large = (t, max, taille, gras) => { c.font = `${gras} ${taille}px "Bodoni Moda",Didot,serif`; const w = c.measureText(t).width; if (w > max) c.font = `${gras} ${taille * max / w}px "Bodoni Moda",Didot,serif`; };
+      const l = e.lignes, large = (t, max, taille, gras) => { c.font = `${gras} ${taille}px "Playfair Display",Georgia,serif`; const w = c.measureText(t).width; if (w > max) c.font = `${gras} ${taille * max / w}px "Playfair Display",Georgia,serif`; };
       const pas = Math.min(46, 112 / Math.max(1, l.length)), y0 = 88 - (l.length - 1) * pas / 2; c.fillStyle = '#3f1019'; l.forEach((t, i) => { large(t, 152, pas * .92, 600); c.fillText(t, TX / 2, y0 + i * pas); });
       c.fillStyle = '#8a6726'; large(String(e.mil || ''), 120, 38, 600); c.fillText(String(e.mil || ''), TX / 2, 168); c.fillStyle = '#3f1019'; large(e.app || '', 152, 24, 600); c.fillText(e.app || '', TX / 2, 202);
     }
@@ -356,7 +356,7 @@ window.CAVE3D = (() => {
     const abandonne = e => { if (fini) return; console.warn('Cave 3D : affichage simple', e); scene.hidden = true; secours.hidden = false; };
     const etiquettes = () => places.forEach((s, i) => { const e = s?.etiquette; if (!e) return; const x = i % COL * TX, y = Math.floor(i / COL) * TY; peint(pinceau, x, y, e);
       if (e.src) image(e.src).then(p => { if (fini) return; peint(pinceau, x, y, e, p); rendu?.etiquettes(); dessine(); }).catch(() => {}); });
-    etiquettes(); document.fonts?.load('600 40px "Bodoni Moda"').then(() => { if (fini) return; etiquettes(); rendu?.etiquettes(); dessine(); }).catch(() => {});
+    etiquettes(); document.fonts?.load('600 40px "Playfair Display"').then(() => { if (fini) return; etiquettes(); rendu?.etiquettes(); dessine(); }).catch(() => {});
     Promise.all(['matieres','caisson-fixe','porte-face','porte-reflet','porte-interieur','porte-tranche'].map(n=>image(racine+n+'.webp'))).then(([mat,caisson,...textures]) => { if (fini) return;
       if(fond)fond.src=caisson.src;
       try { rendu = moteur(canvas, m, mat, atlas, textures); } catch (e) { return abandonne(e); }
