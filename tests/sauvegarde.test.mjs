@@ -48,3 +48,7 @@ test('les plats saisis sont gardés dans la copie', () => {
   const e = S.vide(R.criteres); e.vins.v1 = { nom: 'Vin', mil: 2020, couleur: 'Rouge', cepages: [], aromes: [], plats: ' pizza, lasagnes ' }; e.vins.v2 = { nom: 'Autre', mil: 2021, plats: 12 };
   const r = S.depuisFichier(S.enFichier(e, '2026-12-29'), R.criteres).etat; assert.equal(r.vins.v1.plats, 'pizza, lasagnes'); assert.equal('plats' in r.vins.v2, false);
 });
+test('un achat garde son prix payé, un prix abîmé est écarté', () => {
+  const e = pleine(), h = { t: 'achat', vin: 'v1', n: 6, date: '2026-12-28' }; e.histo = [{ ...h, prix: 9.5 }, { ...h, prix: '<b>' }, h];
+  assert.deepEqual(net(S.nettoie(e, R.criteres)).histo, [{ ...h, prix: 9.5 }, h, h]);
+});
