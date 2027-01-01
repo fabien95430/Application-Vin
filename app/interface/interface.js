@@ -143,6 +143,10 @@ function mesGouts() {
 }
 const VERBE = { achat: 'Achat', degustation: 'Dégustation', ajout: 'Ajout', correction: 'Correction' };
 const lignesHisto = l => { const vins = V(); return l.map(x => `<div class="his"><time>${court(x.date)}</time><span><b>${esc(vins[x.vin].nom)} ${vins[x.vin].mil}</b><br>${VERBE[x.t]}</span><span>${x.t === 'degustation' || x.t === 'correction' ? '−' : '+'}${x.n}</span></div>`).join(''); };
+// Achats confirmés, par année. Le prix payé est celui du jour de l'achat ; s'il n'a pas été gardé, on ne l'invente pas.
+const achetes = () => E.histo.filter(h => h.t === 'achat');
+const listeAchats = () => { const vins = V(), l = achetes(), an = x => x.date.slice(0, 4);
+  ouvre(`<h2 class="tp">Historique d’achat</h2>${l.length ? [...new Set(l.map(an))].sort().reverse().map(a => `<h3 class="b2">${a}</h3>${l.filter(x => an(x) === a).map(x => `<div class="his"><time>${court(x.date)}</time><span><b>${esc(vins[x.vin].nom)} ${vins[x.vin].mil}</b><br>${pl(x.n, 'bouteille')}${x.prix != null ? ` à ${eur(x.prix)}` : ''}</span><span>${x.prix != null ? eur(x.n * x.prix) : ''}</span></div>`).join('')}`).join('') : '<p class="sous">Vos achats s’affichent ici quand vous les confirmez depuis votre liste, dans Achats.</p>'}`); };
 const FLECHE = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5"/></svg>';
 const reglage = (balise, nom, detail) => `<${balise} class="reg"><span>${nom}${detail ? `<small>${detail}</small>` : ''}</span>${FLECHE}</${balise.split(' ')[0]}>`;
 function stats() {
@@ -166,10 +170,10 @@ function stats() {
 function reglages() {
   const c = E.criteres;
   $('#reglages').innerHTML = `<header class="tete"><h1>Réglages</h1></header>
-  <h2 class="sec">Achats</h2>${reglage('button data-a="criteres"', 'Critères de sélection', `${c.prixMax} € maximum, lots de ${c.lots.join(' ou ')}, ${c.rouge ? 'vins rouges' : 'toutes les couleurs'}`)}
+  <h2 class="sec">Achats</h2>${reglage('button data-a="criteres"', 'Critères de sélection', `${c.prixMax} € maximum, lots de ${c.lots.join(' ou ')}, ${c.rouge ? 'vins rouges' : 'toutes les couleurs'}`)}${reglage('button data-a="achetes"', 'Historique d’achat', achetes().length ? `${pl(achetes().length, 'achat')}, ${pl(achetes().reduce((s, x) => s + x.n, 0), 'bouteille')}` : 'Aucun achat pour le moment')}
   ${demo ? '' : '<h2 class="sec">Sauvegarde</h2>' + reglage('button data-a="exporter"', 'Enregistrer une copie', E.exporte ? `Dernière copie : ${court(E.exporte)}` : 'Vos données sont seulement sur ce téléphone')
     + reglage('label for="restau"', 'Restaurer une copie', 'Depuis Fichiers ou iCloud Drive') + '<input type="file" id="restau" accept=".json,application/json" class="cache" aria-label="Restaurer une copie">'}
-  <h2 class="sec">Application</h2>` + reglage(`button data-a="demo" data-v="${demo ? '' : '1'}"`, demo ? 'Revenir à ma cave' : 'Voir avec des exemples', demo && 'Exemples inventés, rien n’est enregistré') + reglage('button data-a="revoir"', 'Revoir l’ouverture')
+  ${demo ? '<h2 class="sec">Exemples</h2>' + reglage('button data-a="demo" data-v=""', 'Revenir à ma cave', 'Exemples inventés, rien n’est enregistré') : ''}`
     + '<p class="ex" style="margin-top:14px">Photos de l’ouverture, recadrées et retouchées : <a href="https://www.flickr.com/photos/jimfischer/17848971645" target="_blank" rel="noopener">Vineyard Sunset</a> de Jim Fischer et <a href="https://www.flickr.com/photos/9832554@N02/757028360" target="_blank" rel="noopener">Dragon Flies Mating?</a> d’albemar78, licence <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>.</p>';
 }
 const rendre = () => { achats(); cave(); gouts(); reglages(); return garde(); };
@@ -283,13 +287,13 @@ const A = {
   ajouter: v => { if (!E.liste.includes(v)) E.liste.push(v); rendre(); if (dlg.open) dlg.close(); dit('Ajouté à votre liste'); },
   oter: (v, el) => { E.liste = E.liste.filter(x => x !== v); rendre(); if (el.dataset.l) ligneListe(); else if (dlg.open) dlg.close(); },
   confirmer: () => { const s = D.toutes.filter(o => E.liste.includes(o.vin)), av = E.cave.map(Boolean); let n = 0;
-    s.forEach(o => { const id = demo ? o.vin : adopte(o.vin); poser(id, o.lot); n += o.lot; E.prix[id] = Math.round(L.unitaire(o) * 100) / 100; E.histo.unshift({ t: 'achat', vin: id, n: o.lot, date: jour() }); });
+    s.forEach(o => { const id = demo ? o.vin : adopte(o.vin); poser(id, o.lot); n += o.lot; E.prix[id] = Math.round(L.unitaire(o) * 100) / 100; E.histo.unshift({ t: 'achat', vin: id, n: o.lot, date: jour(), prix: E.prix[id] }); });
     neufs = E.cave.map((x, i) => x && !av[i] ? i : -1).filter(i => i >= 0); E.liste = []; filtre = null; dlg.close(); const ok = rendre(); va('cave'); $('#cave').scrollTop = 0; if (ok) dit(`${pl(n, 'bouteille')} en cave`); },
   capture: v => { const o = D.toutes.find(x => x.vin === v), w = V()[v]; ouvre(`<h2 class="tp">Capture de l’offre</h2><p class="sous">${esc(w.nom)} ${w.mil}, lot de ${o.lot} à ${eur(o.prix)}</p>
     ${demo ? `<div class="capt">${img(v)}<div><b>${esc(w.nom)} ${w.mil}</b><p class="app">${esc(w.app)}<br>Lot de ${o.lot}</p><p style="margin-top:8px"><b>${eur(o.prix)}</b></p></div></div><p class="ex" style="margin-top:10px">Image d’exemple, ce n’est pas une capture Veepee.</p>` : o.capture ? `<img class="vraie" src="${esc(o.capture)}" alt="Capture Veepee de l’offre ${esc(w.nom)}">` : '<p class="ecart">Cette analyse ne contient pas de capture pour cette offre.</p>'}<button class="btn creux large" style="margin-top:20px" data-a="vin" data-v="${v}">Revenir à la fiche</button>`); },
   vente: v => { choisie = v; achats(); $('#achats').scrollTop = 0; }, relire: () => relis(),
   filtre: v => { filtre = v || null; cave(); }, rep: v => { rep = v; gouts(); }, volet: v => { volet = v; gouts(); $('#gouts').scrollTop = 0; },
-  versphase: v => { filtre = v; cave(); va('cave'); $('#cave').scrollTop = 0; }, histo: () => ouvre(`<h2 class="tp">Historique</h2>${lignesHisto(E.histo)}`), nouveau: () => formulaire(null), placer: v => formulaire(+v),
+  versphase: v => { filtre = v; cave(); va('cave'); $('#cave').scrollTop = 0; }, histo: () => ouvre(`<h2 class="tp">Historique</h2>${lignesHisto(E.histo)}`), achetes: listeAchats, nouveau: () => formulaire(null), placer: v => formulaire(+v),
   ranger: v => { E.attente.splice(E.attente.indexOf(v), 1); E.cave[enCours] = v; neufs = [enCours]; dlg.close(); rendre(); },
   remettre: v => { poser(v, 1); E.histo.unshift({ t: 'ajout', vin: v, n: 1, date: jour() }); rendre(); fiche(v); dlg.querySelector('[data-a=remettre]').focus({ preventScroll: true }); /* la fiche reste ouverte : la bouteille apparaît dans la rangée */ },
   boire: v => { const i = E.attente.indexOf(v), j = E.cave.lastIndexOf(v); if (i >= 0) E.attente.splice(i, 1); else if (j >= 0) E.cave[j] = null;
@@ -315,8 +319,7 @@ const A = {
   restaurer: () => { if (!attenteRestau) return; try { localStorage.setItem(CLE + '-avant', JSON.stringify(E)); } catch {} E = attenteRestau; attenteRestau = null; filtre = null; dlg.close(); if (rendre()) dit('Copie restaurée'); },
   cp: v => { E.criteres.prixMax = Math.max(5, Math.min(40, E.criteres.prixMax + +v)); rendre(); crit(); },
   cl: v => { const l = E.criteres.lots, n = +v; E.criteres.lots = l.includes(n) ? (l.length > 1 ? l.filter(x => x !== n) : l) : [...l, n].sort(); rendre(); crit(); },
-  cr: v => { E.criteres.rouge = !!v; rendre(); crit(); },
-  revoir: () => { clayette = -1; sceneCave?.dispose(); sceneCave = null; reprisePorte = FERMEE; cave(); ouverture(); }
+  cr: v => { E.criteres.rouge = !!v; rendre(); crit(); }
 };
 const dit2 = m => { let p = $('#manque'); if (!p) { p = document.createElement('p'); p.id = 'manque'; p.setAttribute('role', 'alert'); p.style.cssText = 'color:var(--vin);font-size:15px'; $('#et').after(p); } p.textContent = m; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && dlg.open) dlg.close(); if (e.key === 'Tab') document.documentElement.classList.add('clavier'); }); addEventListener('pointerdown', () => document.documentElement.classList.remove('clavier'));
