@@ -50,21 +50,22 @@ const carteOffre = (o, v, p) => {
     <p class="prix"><b>${eur(L.unitaire(o))}</b> <span>la bouteille</span><br><span>Lot de ${o.lot} : ${eur(o.prix)}</span></p>
     <div class="acts">${bouton(o.vin)}<button class="lien" data-a="vin" data-v="${o.vin}">Détails</button></div></div></article>`;
 };
+// Même bandeau bordeaux que la page Cave. Il reste en place, avec le choix du classement posé sur son filet doré.
+const hautAchats = (filtrer = '', classement = '') => `<header class="achats-haut"><h1>Achats</h1>${filtrer}${classement}</header>`;
 function achats() {
   const choix = !demo && ventes.length > 1 ? `<label class="choix"><span class="cache">Vente affichée</span><select id="choixvente">${ventes.map(v => `<option value="${esc(v.dossier)}" ${v === vente() ? 'selected' : ''}>${esc(v.nom)}, ${court(v.date)}</option>`).join('')}</select></label>` : '';
   if (!D.offres.length) { $('#barre').classList.add('off');
     const vide = lecture !== 'encours' && lecture !== 'echec' && !ventes.length && !illisibles.length;
     const [t, m] = lecture === 'encours' ? ['', ''] : lecture === 'echec' ? ['Analyses indisponibles', 'Vérifiez votre connexion, puis réessayez.'] : illisibles.length && !ventes.length ? ['Analyse illisible', `Le fichier ${illisibles[0]} ne respecte pas le format attendu.`] : ventes.length ? ['Aucune offre lisible', vente().erreurs.slice(0, 5).join('. ')] : ['', ''];
-    $('#achats').innerHTML = `<header class="tete"><h1>Achats</h1></header>${choix}${vide ? `<p class="sous">Aucune vente pour le moment.</p><ol class="etapes"><li><h2>Envoyez la vidéo</h2><p>Filmez une vente Veepee et envoyez-la à ChatGPT.</p></li><li><h2>Choisissez vos vins</h2><p>Les offres s’affichent ici, de la mieux notée à la moins bien notée.</p></li><li><h2>Confirmez l’achat</h2><p>Après la commande sur Veepee, les bouteilles entrent dans votre cave.</p></li></ol><button class="btn creux large" data-a="demo" data-v="1">Voir avec des exemples</button>`
+    $('#achats').innerHTML = `${hautAchats()}${choix}${vide ? `<p class="sous">Aucune vente pour le moment.</p><ol class="etapes"><li><h2>Envoyez la vidéo</h2><p>Filmez une vente Veepee et envoyez-la à ChatGPT.</p></li><li><h2>Choisissez vos vins</h2><p>Les offres s’affichent ici, de la mieux notée à la moins bien notée.</p></li><li><h2>Confirmez l’achat</h2><p>Après la commande sur Veepee, les bouteilles entrent dans votre cave.</p></li></ol><button class="btn creux large" data-a="demo" data-v="1">Voir avec des exemples</button>`
       : t ? `<div class="rien">${dessin({ nom: 'Ma Cave' })}<h2>${t}</h2><p>${esc(m)}</p>${lecture === 'echec' ? '<button class="btn" data-a="relire">Réessayer</button>' : ''}<button class="btn creux" data-a="demo" data-v="1">Voir avec des exemples</button></div>` : '<p class="sous" role="status">Lecture des analyses</p>'}`; return; }
   const vins = V(), p = profil(), c = E.criteres;
   const tout = D.offres.map(o => ({ ...o, rejet: L.motifsRejet(o, vins[o.vin], c) }));
   const valides = tout.filter(o => !o.rejet.length), non = tout.filter(o => o.rejet.length), sansGout = tri === 'gout' ? valides.filter(o => !vins[o.vin].gout) : [], ok = valides.filter(o => !sansGout.includes(o));
   ok.sort(tri === 'note' ? L.parNote(vins) : (a, b) => L.ecart(vins[a.vin], p) - L.ecart(vins[b.vin], p));
   const erreurs = demo ? [] : vente().erreurs, ecartes = non.length + sansGout.length + erreurs.length;
-  let h = `<header class="tete"><h1>Achats</h1><button class="btn creux" data-a="criteres">Filtrer</button></header>
+  let h = `${hautAchats('<button class="btn creux" data-a="criteres">Filtrer</button>', `<div class="onglets2"><button data-a="tri" data-v="note" aria-pressed="${tri === 'note'}">Mieux notés</button><button data-a="tri" data-v="gout" aria-pressed="${tri === 'gout'}">Proches de mes goûts</button></div>`)}
   ${choix || (demo ? '' : `<p class="sous">${esc(vente().nom)}, ${court(vente().date)}</p>`)}
-  <div class="onglets2"><button data-a="tri" data-v="note" aria-pressed="${tri === 'note'}">Mieux notés</button><button data-a="tri" data-v="gout" aria-pressed="${tri === 'gout'}">Proches de mes goûts</button></div>
   <p class="sous expl">${pl(ok.length, c.rouge ? 'vin rouge' : 'vin').replace('vin rouges', 'vins rouges')} à moins de ${c.prixMax} € la bouteille.${tri === 'gout' ? ` Ressemblance estimée avec ${new Intl.ListFormat('fr').format([...D.references.map(r => esc(r.nom)), ...(E.notes.length ? ['vos notes'] : [])])}.` : ''}</p>`;
   h += ok.length ? ok.map(o => carteOffre(o, vins[o.vin], p)).join('') : `<p class="ecart">${valides.length ? 'Le goût de ces vins n’est pas renseigné.' : 'Aucune offre ne correspond. Élargissez la sélection avec « Filtrer ».'}</p>`;
   if (ecartes) h += `<details class="ecart"><summary>${pl(ecartes, 'offre')} non affichée${ecartes > 1 ? 's' : ''}</summary><ul>${non.map(o => `<li>${esc(vins[o.vin].nom)} : ${o.rejet.join(', ')}</li>`).join('')}${sansGout.map(o => `<li>${esc(vins[o.vin].nom)} : goût non renseigné</li>`).join('')}${erreurs.map(x => `<li>À corriger dans l’analyse. ${esc(x)}</li>`).join('')}</ul></details>`;
@@ -164,8 +165,8 @@ function stats() {
   $('#stats').innerHTML = h;
 }
 const rendre = () => { achats(); cave(); gouts(); stats(); return garde(); };
-// Page Cave : le titre et le meuble restent en place, la zone de l'heure reste donc bordeaux.
-const bandeau = () => document.documentElement.classList.toggle('bandeau', vue === 'cave');
+// Pages Achats et Cave : le bandeau du titre reste en place, la zone de l'heure reste donc bordeaux.
+const bandeau = () => document.documentElement.classList.toggle('bandeau', vue === 'cave' || vue === 'achats');
 // La feuille des vins monte sur le meuble : ses coins s'arrondissent au départ, puis s'effacent à l'arrivée, quand le bandeau du titre prend le filet doré.
 const feuille = () => { const v = $('#cave'), f = v.querySelector('.feuille'); if (!f) return;
   const reste = f.getBoundingClientRect().top - v.getBoundingClientRect().top - (parseFloat(getComputedStyle(v).scrollPaddingTop) || 0), borne = x => Math.max(0, Math.min(1, x));
@@ -270,7 +271,7 @@ const crit = () => { const c = E.criteres; ouvre(`<h2 class="tp">Critères de s�
 
 const A = {
   'clayette-fermer': () => sceneCave?.close(),
-  onglet: v => { if (v === 'cave') $('#cave').scrollTo({ top: 0, behavior: vue === 'cave' && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' }); va(v); }, tri: v => { tri = v; achats(); }, vin: fiche, fermer: () => dlg.close(), liste: ligneListe, criteres: crit,
+  onglet: v => { if (v === 'cave') $('#cave').scrollTo({ top: 0, behavior: vue === 'cave' && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' }); va(v); }, tri: v => { tri = v; achats(); $('#achats').scrollTop = 0; }, vin: fiche, fermer: () => dlg.close(), liste: ligneListe, criteres: crit,
   ajouter: v => { if (!E.liste.includes(v)) E.liste.push(v); rendre(); if (dlg.open) dlg.close(); dit('Ajouté à votre liste'); },
   oter: (v, el) => { E.liste = E.liste.filter(x => x !== v); rendre(); if (el.dataset.l) ligneListe(); else if (dlg.open) dlg.close(); },
   confirmer: () => { const s = D.toutes.filter(o => E.liste.includes(o.vin)), av = E.cave.map(Boolean); let n = 0;
