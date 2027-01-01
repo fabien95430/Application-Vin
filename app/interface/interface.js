@@ -95,13 +95,13 @@ function cave() {
   const pied = `<div class="cave-pied"><button class="nombre" data-a="filtre" data-v="" aria-pressed="${!filtre}" aria-label="${pl(tous.length, 'bouteille')}, ${pl(libre, 'place')} libre${libre > 1 ? 's' : ''}, tout montrer"><b>${tous.length}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.500h4M10.300 2.500v6C8.300 10 7.500 11 7.500 13v8.500h9V13c0-2-.8-3-2.800-4.500v-6M7.500 14.500h9M7.500 18.500h9"/></svg></button>
   <div class="tri" role="group" aria-label="Filtrer les bouteilles">${phases.map(x => `<button data-a="filtre" data-v="${filtre === x ? '' : x}" aria-pressed="${filtre === x}"><span>${x} <i>${tous.filter(id => phaseDe(id) === x).length}</i></span></button>`).join('')}</div>
   <button class="rond" data-a="nouveau" aria-label="Ajouter une bouteille"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
-  const hauteur = $('#cave').scrollTop;
+  const hauteur = $('#cave').scrollTop, lu = $('#cave .defile')?.scrollTop;
   $('#cave').innerHTML = `<div class="cave-haut"></div><div class="cave-fond"></div><h1 class="cave-titre">Ma Cave</h1>
   <div class="cave3d" id="cave3d"><div class="cave3d-scene"><img class="cave3d-base" src="interface/img/cave3d/caisson-fixe.webp" alt=""><canvas role="img" aria-label="Cave La Sommelière LS117BLACK, cinq clayettes et le bas du meuble"></canvas><div class="cave3d-hits" role="group" aria-label="Clayettes"></div></div>
   <div class="meuble ${filtre ? 'filtre' : ''}">${cases}</div></div>
-  <div class="feuille">${pied}<div class="cave3d-detail" hidden aria-live="polite"></div>
+  <div class="feuille">${pied}<div class="defile"><div class="cave3d-detail" hidden aria-live="polite"></div>
   ${E.attente.length ? `<p class="sous" style="margin-top:20px">À ranger : ${Object.entries(L.compte(E.attente)).map(([id, n]) => `${n} ${esc(vins[id].nom)}`).join(', ')}. Touchez un emplacement libre pour les placer.</p>` : ''}
-  <h2 class="sec">Mes vins</h2>${Object.entries(c).filter(([id]) => !filtre || phaseDe(id) === filtre).map(([id, n]) => `<button class="lig" data-a="vin" data-v="${id}">${img(id)}<span><h3>${esc(vins[id].nom)}</h3><p class="app">${esc(vins[id].app)}, ${vins[id].mil}<br>${phaseDe(id)}</p></span><span class="q" aria-label="${pl(n, 'bouteille')}">${n}</span></button>`).join('') || '<p class="ecart" style="padding-top:6px">Votre cave est vide. Touchez un emplacement ou le bouton + pour ranger votre première bouteille.</p>'}</div>`;
+  <h2 class="sec">Mes vins</h2>${Object.entries(c).filter(([id]) => !filtre || phaseDe(id) === filtre).map(([id, n]) => `<button class="lig" data-a="vin" data-v="${id}">${img(id)}<span><h3>${esc(vins[id].nom)}</h3><p class="app">${esc(vins[id].app)}, ${vins[id].mil}<br>${phaseDe(id)}</p></span><span class="q" aria-label="${pl(n, 'bouteille')}">${n}</span></button>`).join('') || '<p class="ecart" style="padding-top:6px">Votre cave est vide. Touchez un emplacement ou le bouton + pour ranger votre première bouteille.</p>'}</div></div>`;
   // Le filtre choisi reste visible quand la rangée dépasse l'écran.
   const tri = $('#cave .tri'), pris = tri.querySelector('[aria-pressed=true]'); if (pris) tri.scrollLeft = pris.offsetLeft - tri.offsetLeft - 40;
   const host = $('#cave3d'), detail = $('#cave .cave3d-detail');
@@ -123,7 +123,7 @@ function cave() {
   } else host.querySelector('.cave3d-scene').hidden=true;
   neufs = [];
   // Un filtre ou une bouteille en plus redessine la page : la feuille reste où elle était.
-  if (hauteur) { $('#cave').scrollTop = hauteur; feuille(); }
+  if (hauteur) { $('#cave').scrollTop = hauteur; feuille(); $('#cave .defile').scrollTop = lu; }
 }
 function gouts() {
   const vins = V(), p = profil(), acc = (f) => { const m = {}; E.notes.filter(n => vins[n.vin]).forEach(n => f(vins[n.vin]).forEach(([k, w]) => { (m[k] ??= { s: 0, w: 0 }); m[k].s += n.note * (w || 1); m[k].w += w || 1; })); return Object.entries(m).map(([k, x]) => [k, x.s / x.w]).sort((a, b) => b[1] - a[1]).slice(0, 4); };
@@ -169,7 +169,9 @@ const bandeau = () => document.documentElement.classList.toggle('bandeau', vue =
 // La feuille des vins monte sur le meuble : ses coins s'arrondissent au départ, puis s'effacent à l'arrivée, quand le bandeau du titre prend le filet doré.
 const feuille = () => { const v = $('#cave'), f = v.querySelector('.feuille'); if (!f) return;
   const reste = f.getBoundingClientRect().top - v.getBoundingClientRect().top - (parseFloat(getComputedStyle(v).scrollPaddingTop) || 0), borne = x => Math.max(0, Math.min(1, x));
-  v.style.setProperty('--leve', borne(v.scrollTop / 40)); v.style.setProperty('--arrive', borne(1 - (reste - 1) / 90)); };
+  v.style.setProperty('--leve', borne(v.scrollTop / 40)); v.style.setProperty('--arrive', borne(1 - (reste - 1) / 90));
+  // Montée, sa liste défile ; redescendue, elle repart du début.
+  v.classList.toggle('montee', reste < 2); if (!v.scrollTop) f.querySelector('.defile').scrollTop = 0; };
 $('#cave').addEventListener('scroll', feuille, { passive: true });
 const va = n => { vue = n; bandeau(); montreCave(); $('nav').style.setProperty('--onglet', ['achats', 'cave', 'gouts', 'stats'].indexOf(n)); document.querySelectorAll('.vue').forEach(s => s.classList.toggle('on', s.id === n)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); achats(); };
 // Application installée : iOS peut annoncer une hauteur trop courte alors que la page passe sous l'heure.
