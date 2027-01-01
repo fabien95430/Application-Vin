@@ -203,12 +203,6 @@ const ouvre = h => { dlg.classList.remove('fixe'); dlg.innerHTML = X + `<div cla
 // Fiche d'un vin : tout se lit d'un coup, le nom et les actions restent fixes.
 const enCave = id => [...E.cave, ...E.attente].filter(x => x === id).length;
 const maj = t => t ? t[0].toUpperCase() + t.slice(1) : '', min = t => t ? t[0].toLowerCase() + t.slice(1) : '';
-// Quand le boire : les dates clés sur une seule ligne, l'apogée en doré, le point sur l'année en cours. Sans année d'apogée, on ne l'invente pas : rien n'est doré.
-const temps = g => { const [deb, top, fin] = g, monte = top > deb, point = (x = 50) => `<u style="left:${x}%"></u>`;
-  const cles = [[deb, top && !monte ? 'Apogée' : 'Prêt'], ...(monte ? [[top, 'Apogée']] : []), ...(fin > (top || deb) ? [[fin, 'Fin']] : [])], der = cles.at(-1)[0];
-  // Le point reste un peu à l'écart des dates, même au début ou à la fin d'un trait.
-  const trait = (d, f) => `<i${top && d >= top ? ' class="apogee"' : ''}>${AN >= d && (AN < f || AN === f && f === der) ? point(12 + 76 * (AN - d) / (f - d)) : ''}</i>`;
-  return `<div class="temps" role="img" aria-label="${cles.map(([y, t]) => `${t} : ${y}`).join(', ')}. Nous sommes en ${AN}.">${AN < deb ? `<s>${point()}</s>` : ''}${cles.map(([y, t], i) => `<span>${t} <b>${y}</b></span>${cles[i + 1] ? trait(y, cles[i + 1][0]) : ''}`).join('')}${AN > der || cles.length < 2 && AN === der ? `<s>${point()}</s>` : ''}</div>`; };
 function fiche(id) {
   const v = V()[id], q = enCave(id), o = vue === 'achats' && D.toutes.find(x => x.vin === id), prix = o ? L.unitaire(o) : E.prix[id];
   const modifier = E.vins[id] ? `<button class="lien" data-a="modifier" data-v="${id}">Modifier la fiche</button>` : '';
@@ -218,8 +212,7 @@ function fiche(id) {
   dlg.classList.add('fixe');
   dlg.innerHTML = X + `<header class="fhaut">${img(id)}<div><h2>${esc(v.nom)}</h2><p class="app">${esc(v.app)}, ${v.mil}</p></div></header>
   <div class="corps"><div class="chiffres">${chiffre(o ? `Prix, lot de ${o.lot}` : 'Prix', prix != null && eur(prix), 'À compléter')}${v.note || !v.cuvee ? chiffre('Note Vivino', v.note && dec(v.note), 'Pas de note') : chiffre('Vivino, tous millésimes', dec(v.cuvee))}</div>
-  <dl class="infos">${ligne('Cépages', v.cepages.map(([n, x], i) => `${esc(i ? min(n) : n)}${x ? `\u00a0${x}\u00a0%` : ''}`).join(', '))}${ligne('Arômes', esc(maj(v.aromes.join(', '))))}${ligne('À table', L.plats(v).map((x, i) => `<span>${i ? ', ' + esc(min(x)) : esc(maj(x))}</span>`).join(''), ' class="une"')}</dl>
-  <div class="quand"><p><span>À boire</span><b>${v.garde ? L.phase(v.garde, AN) : 'À compléter'}</b></p>${v.garde ? temps(v.garde) : ''}</div></div>${actions ? `<footer>${actions}</footer>` : ''}`;
+  <dl class="infos">${ligne('Cépages', v.cepages.map(([n, x], i) => `${esc(i ? min(n) : n)}${x ? `\u00a0${x}\u00a0%` : ''}`).join(', '))}${ligne('Arômes', esc(maj(v.aromes.join(', '))))}${ligne('À table', L.plats(v).map((x, i) => `<span>${i ? ', ' + esc(min(x)) : esc(maj(x))}</span>`).join(''), ' class="une"')}</dl></div>${actions ? `<footer>${actions}</footer>` : ''}`;
   montre();
 }
 const champNote = () => `<p class="sous">Ma note</p><div class="et" id="et">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-a="etoile" data-v="${i}" aria-label="${i} sur 5">${STAR}</button>`).join('')}</div><label for="avis">Mes impressions<textarea id="avis" rows="3" placeholder="Tanins, arômes, accord à table"></textarea></label>`;
