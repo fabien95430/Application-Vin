@@ -203,12 +203,17 @@ const ouvre = h => { dlg.classList.remove('fixe'); dlg.innerHTML = X + `<div cla
 // Fiche d'un vin : tout se lit d'un coup, le nom et les actions restent fixes.
 const enCave = id => [...E.cave, ...E.attente].filter(x => x === id).length;
 const maj = t => t ? t[0].toUpperCase() + t.slice(1) : '', min = t => t ? t[0].toLowerCase() + t.slice(1) : '';
-// Quand le boire : les dates clés, celle du moment en bordeaux. Sans année d'apogée, on ne l'invente pas.
-const temps = g => { const [deb, top, fin] = g, pas = [];
-  if (!top || top > deb) pas.push([deb, 'Prêt à boire', AN >= deb && AN <= fin && (!top || AN < top)]);
-  if (top) pas.push([top, 'À son apogée', AN >= top && AN <= fin]);
-  if (fin > (top || deb)) pas.push([fin, 'Dernière année', AN > fin]);
-  return `<ol class="temps">${pas.map(([y, t, ici]) => `<li${ici ? ' class="ici"' : ''}><b>${y}</b>${t}</li>`).join('')}</ol>`; };
+// Quand le boire : la courbe monte jusqu'à l'apogée puis redescend, le point est l'année en cours. Sans année d'apogée, on ne l'invente pas : elle reste plus basse.
+const temps = g => { const [deb, top, fin] = g, l = 354, h = 40, a = Math.min(deb, AN), z = Math.max(fin, AN, a + 1);
+  const x = y => 20 + (l - 40) * (y - a) / (z - a), pente = (d, f, v) => { const k = Math.max(0, Math.min(1, (v - d) / (f - d || 1))); return k * k * (3 - 2 * k); };
+  const sommet = x(top || deb), bout = x(fin) + 20, declin = sommet + (x(fin) - sommet) * .45, monte = top > deb;
+  const haut = v => h - 3 - 33 * (monte ? .22 + .78 * pente(x(deb) - 20, sommet, v) : (top ? 1 : .7) * (a < deb ? .22 + .78 * pente(20, sommet, v) : 1)) * (1 - .72 * pente(declin, bout, v));
+  const trait = Array.from({ length: l / 2 + 1 }, (_, i) => `${i * 2} ${haut(i * 2).toFixed(1)}`).join('L'), ici = x(AN).toFixed(1), fond = `M0 ${h}L${trait}L${l} ${h}Z`;
+  const cles = [[deb, top && !monte ? 'Apogée' : 'Prêt'], ...(monte ? [[top, 'Apogée']] : []), ...(fin > (top || deb) ? [[fin, 'Fin']] : [])], pos = cles.map(([y]) => x(y));
+  // Deux années proches s'écartent pour rester lisibles.
+  for (let i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1] + 52);
+  for (let i = pos.length - 1, max = l - 20; i >= 0; i--, max = pos[i + 1] - 52) pos[i] = Math.min(pos[i], max);
+  return `<svg class="temps" viewBox="0 0 ${l} ${h + 33}" role="img" aria-label="${cles.map(([y, t]) => `${t} : ${y}`).join(', ')}. Nous sommes en ${AN}."><defs><clipPath id="passe"><path d="M0 0H${ici}V${h}H0Z"/></clipPath>${['avenir', 'ecoule'].map(n => `<linearGradient id="${n}" x2="0" y2="1"><stop/><stop offset="1"/></linearGradient>`).join('')}</defs><path d="${fond}" fill="url(#avenir)"/><path d="${fond}" fill="url(#ecoule)" clip-path="url(#passe)"/><path class="sol" d="M0 ${h}H${l}"/><path class="trait" d="M${trait}"/><path class="ici" d="M${ici} ${haut(+ici).toFixed(1)}V${h}"/><circle cx="${ici}" cy="${haut(+ici).toFixed(1)}" r="5"/>${cles.map(([y, t], i) => `<text x="${pos[i].toFixed(1)}" y="${h + 18}"><tspan class="an">${y}</tspan><tspan x="${pos[i].toFixed(1)}" dy="14">${t}</tspan></text>`).join('')}</svg>`; };
 function fiche(id) {
   const v = V()[id], q = enCave(id), o = vue === 'achats' && D.toutes.find(x => x.vin === id), prix = o ? L.unitaire(o) : E.prix[id];
   const modifier = E.vins[id] ? `<button class="lien" data-a="modifier" data-v="${id}">Modifier la fiche</button>` : '';
