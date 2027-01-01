@@ -2,6 +2,9 @@
 /* --flou : sous l'heure, une application installée sur iPhone a encore environ 20 points floutés par iOS (WebKit 301994). Rien d'utile n'y est placé.
    Certaines versions d'iOS y annoncent une zone de l'heure nulle : le flou reste alors compté. */
 @supports(-webkit-touch-callout:none){@media(display-mode:standalone) and (orientation:portrait){:root{--flou:20px}}}
+/* Application installée : iOS floute le haut de la page, sauf s'il y trouve un élément fixe, opaque, large et haut de plus de 10 points, dont il prend la couleur
+   (WebKit 317153, github.com/rexdotsh/ios-pwa-top-blur). Celui-ci ne se voit pas : son fond est limité au texte, et il n'en a pas. Il suit la couleur du document. */
+#heure{display:none}@media(display-mode:standalone){#heure{display:block;position:fixed;z-index:99;left:0;right:0;top:0;height:12px;background-color:inherit;-webkit-background-clip:text;background-clip:text;pointer-events:none}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#e9dcc6}
 /* iOS peint la zone de l'heure avec la couleur du document : elle suit l'écran affiché */

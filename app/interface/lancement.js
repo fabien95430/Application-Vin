@@ -31,7 +31,7 @@ window.LANCEMENT = (() => {
   /* Mise en place : le bandeau arrive exactement sur celui de la page Cave, et le verre reste toujours dessous. */
   function mesure() {
     const w = el.clientWidth, h = el.clientHeight, titre = page.querySelector('.cave-titre'), d = Math.min(devicePixelRatio || 1, 2);
-    const haut = titre.offsetTop, bas = haut + titre.offsetHeight - (parseFloat(getComputedStyle(titre, '::before').bottom) || -64) - 1;
+    const fond = page.querySelector('.cave-fond'), haut = titre.offsetTop, bas = fond.offsetTop - parseFloat(getComputedStyle(fond, '::before').bottom) - 1;
     const s = Math.max(w / IL, h / IH, (h - bas - 104) / (IH - BORD)), y0 = h - IH * s, dy = Math.max(0, Math.min(40 * s, IH * s - h, bas + 40 - y0 - BORD * s));
     g = { w, h, d, s, bas, haut, x: (w - IL * s) / 2, y: y0 + dy }; g.sous = page.querySelector('.cave3d').offsetTop - 14; g.course = h - g.sous; g.fx = g.x + FILET * s; g.bosse = Math.max(10, Math.min(68, g.y + BORD * s - 17 - 1.12 * bas));
     cv.width = Math.round(w * d); cv.height = Math.round(h * d); c.imageSmoothingQuality = 'high';
