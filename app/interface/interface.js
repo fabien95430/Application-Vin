@@ -1,5 +1,5 @@
 {
-const R = window.REGLAGES, X0 = window.EXEMPLES, S = window.SAUVEGARDE, L = window.LOGIQUE, CLE = 'macave-1', AN = new Date().getFullYear();
+const R = window.REGLAGES, X0 = window.EXEMPLES, S = window.SAUVEGARDE, H = window.MAISON, L = window.LOGIQUE, CLE = 'macave-1', AN = new Date().getFullYear();
 const $ = s => document.querySelector(s), dlg = $('#fiche');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Deux modes : mes données (enregistrées) et les exemples (jamais enregistrés).
@@ -14,7 +14,7 @@ const D = { analyse: X0.analyse,
   get offres() { return demo ? X0.offres : vente()?.offres || []; },
   get toutes() { return demo ? X0.offres : ventes.flatMap(v => v.offres); } };
 E = lit();
-const garde = () => { if (demo) return true; try { localStorage.setItem(CLE, JSON.stringify(E)); return true; } catch { dit('Enregistrement impossible : la mémoire du téléphone est pleine'); return false; } };
+const garde = () => { if (demo) return true; try { localStorage.setItem(CLE, JSON.stringify(E)); H.programme(E); return true; } catch { dit('Enregistrement impossible : la mémoire du téléphone est pleine'); return false; } };
 const V = () => ({ ...D.vins, ...E.vins });
 const eur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const dec = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -168,8 +168,9 @@ function reglages() {
   const c = E.criteres;
   $('#reglages').innerHTML = `${haut('Réglages')}
   <h2 class="sec">Achats</h2>${reglage('button data-a="criteres"', 'Critères de sélection', `${c.prixMax} € maximum, lots de ${c.lots.join(' ou ')}, ${c.rouge ? 'vins rouges' : 'toutes les couleurs'}`)}${reglage('button data-a="achetes"', 'Historique d’achat', entrees().length ? pl(entrees().reduce((s, x) => s + x.n, 0), 'bouteille') : 'Aucune bouteille pour le moment')}
-  ${demo ? '' : '<h2 class="sec">Sauvegarde</h2>' + reglage('button data-a="exporter"', 'Enregistrer une copie', E.exporte ? `Dernière copie : ${court(E.exporte)}` : 'Vos données sont seulement sur ce téléphone')
-    + reglage('label for="restau"', 'Restaurer une copie', 'Depuis Fichiers ou iCloud Drive') + '<input type="file" id="restau" accept=".json,application/json" class="cache" aria-label="Restaurer une copie">'}
+  ${demo ? '' : '<h2 class="sec">Sauvegarde</h2>' + reglage('button data-a="exporter"', 'Enregistrer une copie', E.exporte ? `Dernière copie : ${court(E.exporte)}` : H.etat().adresse ? 'Aucune copie pour le moment' : 'Vos données sont seulement sur ce téléphone')
+    + reglage('label for="restau"', 'Restaurer une copie', 'Depuis Fichiers ou iCloud Drive') + '<input type="file" id="restau" accept=".json,application/json" class="cache" aria-label="Restaurer une copie">'
+    + '<h2 class="sec">Tablette</h2>' + reglage('button data-a="hie"', 'Relier à HIE', H.etat().adresse ? H.etat().le ? `Dernier envoi : ${court(new Date(H.etat().le).toLocaleDateString('sv'))}` : 'Cave pas encore envoyée' : 'Pour choisir un vin sur la tablette')}
   ${demo ? '<h2 class="sec">Exemples</h2>' + reglage('button data-a="demo" data-v=""', 'Revenir à ma cave', 'Exemples inventés, rien n’est enregistré') : ''}`;
 }
 const rendre = () => { achats(); cave(); gouts(); reglages(); historique(); return garde(); };
@@ -310,6 +311,9 @@ const A = {
     try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }); else { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); } rendre(); dit('Copie prête'); }
     catch (e) { E.exporte = avant; if (e.name !== 'AbortError') dit('La copie n’a pas pu être créée'); } },
   restaurer: () => { if (!attenteRestau) return; try { localStorage.setItem(CLE + '-avant', JSON.stringify(E)); } catch {} E = attenteRestau; attenteRestau = null; filtre = null; dlg.close(); if (rendre()) dit('Copie restaurée'); },
+  hie: () => ouvre(`<h2 class="tp">Relier à HIE</h2><p class="sous">Vos vins rangés et leur place sont envoyés à la maison à chaque changement. Ni les prix, ni vos notes de dégustation.</p>
+  <form id="fhie"><label for="hadr">Adresse donnée par HIE<input id="hadr" type="text" inputmode="url" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" value="${esc(H.etat().adresse || '')}"></label><p id="herr" role="alert" style="color:var(--vin);margin-top:12px"></p><button class="btn large" style="margin-top:12px">Envoyer ma cave</button></form>${H.etat().adresse ? '<button class="btn creux large" style="margin-top:10px" data-a="couperhie">Ne plus envoyer</button>' : ''}`),
+  couperhie: () => { H.coupe(); dlg.close(); reglages(); dit('La cave n’est plus envoyée'); },
   cp: v => { E.criteres.prixMax = Math.max(5, Math.min(40, E.criteres.prixMax + +v)); rendre(); crit(); },
   cl: v => { const l = E.criteres.lots, n = +v; E.criteres.lots = l.includes(n) ? (l.length > 1 ? l.filter(x => x !== n) : l) : [...l, n].sort(); rendre(); crit(); },
   cr: v => { E.criteres.rouge = !!v; rendre(); crit(); }
@@ -334,7 +338,10 @@ document.addEventListener('change', async e => { if (e.target.id === 'choixvente
   try { const { date, etat } = S.depuisFichier(await f.text(), R.criteres); attenteRestau = etat;
     ouvre(`<h2 class="tp">Restaurer cette copie ?</h2><p class="sous">${date ? `Copie du ${court(date)} : ` : ''}${pl(S.bouteilles(etat), 'bouteille')} et ${pl(etat.notes.length, 'dégustation')}.</p><p style="margin-top:12px">Elle remplacera la cave actuelle, qui contient ${pl(S.bouteilles(E), 'bouteille')} et ${pl(E.notes.length, 'dégustation')}.</p><div style="display:grid;gap:10px;margin-top:22px"><button class="btn large" data-a="restaurer">Remplacer par la copie</button><button class="btn creux large" data-a="fermer">Garder ma cave actuelle</button></div>`); }
   catch (x) { ouvre(`<h2 class="tp">Copie non restaurée</h2><p class="sous">${esc(x.message)}</p><button class="btn large" style="margin-top:20px" data-a="fermer">Fermer</button>`); } });
-document.addEventListener('submit', e => { e.preventDefault();
+// Relier à HIE : l'adresse est gardée même si la maison ne répond pas, l'envoi repartira tout seul.
+const relier = async () => { const a = H.valide($('#hadr').value), n = S.bouteilles({ cave: E.cave, attente: [] }); if (!a) { $('#herr').textContent = 'Cette adresse n’est pas complète. Copiez-la en entier, puis collez-la.'; return; }
+  H.relie(a); const ok = await H.envoie(E, true); reglages(); if (ok) { if ($('#fhie')) dlg.close(); dit(`Cave envoyée, ${pl(n, 'bouteille')}`); } else if ($('#herr')) $('#herr').textContent = 'La maison n’a pas répondu. L’envoi sera refait au prochain changement.'; };
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'fhie') return relier();
   if (e.target.id === 'fref') { const x = i => $('#' + i).value.trim(), r = saisie || { nom: x('rnom'), mil: +x('rmil'), app: x('rapp') || 'Appellation non précisée', cepages: '', texte: '' };
     if (!saisie && D.references.some((y, i) => i !== place && memeVin(y, r))) { $('#rnom').setCustomValidity('Ce vin est déjà dans vos références.'); $('#rnom').reportValidity(); $('#rnom').oninput = q => q.target.setCustomValidity(''); return; }
     return poseRef({ ...r, gout: Object.fromEntries(L.AXES.map(([k]) => [k, +$('#r-' + k).value])) }); }
