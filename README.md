@@ -14,6 +14,7 @@ Pour l'essayer sur ordinateur : `npm start`, puis http://localhost:8123/app/. Te
 | `app/interface/` | Écrans, styles et images |
 | `app/logique/` | Règles métier : sélection, classements, cave, profil de goût. Aucun lien avec l'affichage |
 | `app/donnees/` | Lecture des analyses et sauvegarde |
+| `supabase/` | Fonction qui lit une étiquette en photo |
 | `analyses/` | Un fichier JSON par vente analysée, avec ses captures |
 | `tests/` | Tests automatiques |
 | `docs/` | Décisions, explications et captures de la maquette validée |
@@ -24,6 +25,7 @@ Les dossiers sont créés au fur et à mesure, quand ils ont un contenu.
 
 - [Méthode de travail](docs/methode.md) : branches, pull requests, versions
 - [Format d'une analyse](docs/format-analyse.md) et [consignes pour ChatGPT](analyses/CONSIGNES-CHATGPT.md)
+- [Remplir une fiche avec une photo](docs/photo-etiquette.md) : fonctionnement et installation
 - [Architecture](docs/architecture.md) : principes et questions ouvertes
 
 ## Crédits
