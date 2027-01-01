@@ -25,3 +25,7 @@ Les dossiers sont créés au fur et à mesure, quand ils ont un contenu.
 - [Méthode de travail](docs/methode.md) : branches, pull requests, versions
 - [Format d'une analyse](docs/format-analyse.md) et [consignes pour ChatGPT](analyses/CONSIGNES-CHATGPT.md)
 - [Architecture](docs/architecture.md) : principes et questions ouvertes
+
+## Crédits
+
+Photos de l'ouverture, recadrées et retouchées : [Vineyard Sunset](https://www.flickr.com/photos/jimfischer/17848971645) de Jim Fischer et [Dragon Flies Mating?](https://www.flickr.com/photos/9832554@N02/757028360) d'albemar78, licence [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
