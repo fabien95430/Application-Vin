@@ -192,7 +192,7 @@ function reglages() {
 }
 const rendre = () => { achats(); cave(); gouts(); reglages(); criteres(); historique(); return garde(); };
 // Les quatre onglets ont le bandeau du titre, la zone de l'heure est donc bordeaux. Les pages ouvertes depuis un onglet n'en ont pas.
-const ONGLETS = ['achats', 'cave', 'gouts', 'reglages']; let origine = 'reglages';
+const ONGLETS = ['cave', 'gouts', 'achats', 'reglages']; let origine = 'reglages';
 const bandeau = () => document.documentElement.classList.toggle('bandeau', ONGLETS.includes(vue));
 // La feuille des vins monte sur le meuble : ses coins s'arrondissent au départ, puis s'effacent à l'arrivée, quand le bandeau du titre prend le filet doré.
 const feuille = () => { const v = $('#cave'), f = v.querySelector('.feuille'); if (!f) return;
