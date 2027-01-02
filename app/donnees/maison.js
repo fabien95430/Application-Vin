@@ -3,10 +3,12 @@
 window.MAISON = (() => {
   const CLE = 'macave-hie', lis = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch { return {}; } }, ecris = x => { try { localStorage.setItem(CLE, JSON.stringify(x)); } catch {} };
   const valide = a => { try { const u = new URL(String(a).trim()); return u.protocol === 'https:' && /^\/api\/webhook\/[\w-]{16,}$/.test(u.pathname) ? u.origin + u.pathname : null; } catch { return null; } };
-  // Seulement les vins rangés et leur place : ni prix, ni notes de dégustation, ni historique.
+  // Les vins rangés, leur place et ce que montre leur fiche (cépages, arômes, à table, goût, période, note Vivino).
+  // Ni prix, ni mes notes de dégustation, ni historique.
   const contenu = e => { const vins = {};
-    for (const id of e.cave) if (id && !vins[id]) { const v = e.vins[id], r = vins[id] = { nom: v.nom, mil: v.mil, app: v.app, couleur: v.couleur }; for (const c of ['garde', 'gout', 'photo']) if (v[c]) r[c] = v[c]; }
-    return { format: 'ma-cave-hie', version: 1, vins, cave: e.cave }; };
+    for (const id of e.cave) if (id && !vins[id]) { const v = e.vins[id], r = vins[id] = { nom: v.nom, mil: v.mil, app: v.app, couleur: v.couleur }; for (const c of ['garde', 'gout', 'photo', 'note']) if (v[c]) r[c] = v[c];
+      if (v.cepages?.length) r.cepages = v.cepages; if (v.aromes?.length) r.aromes = v.aromes; r.plats = window.LOGIQUE.plats(v); if (v.plats) r.platsSaisis = true; r.style = window.LOGIQUE.style(v); }
+    return { format: 'ma-cave-hie', version: 2, vins, cave: e.cave }; };
   let attente = 0, suivant = null;
   // Renvoie true si la maison a répondu. Une cave déjà envoyée n'est pas renvoyée, sauf si on le demande.
   const envoie = async (e, force = false) => { const m = lis(), corps = JSON.stringify(contenu(e)); if (!m.adresse || (!force && m.envoye === corps)) return null;
