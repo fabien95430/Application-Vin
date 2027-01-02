@@ -3,13 +3,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Choisir des vins, gérer sa cave et suivre ses goûts.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ma Cave"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>@media(max-width:559px){html{background:#d1cfcc}}</style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/ma-cave-192.png"><link rel="apple-touch-icon" href="icones/ma-cave-180.png">
 <link rel="apple-touch-startup-image" href="icones/ouverture-1206x2622.png" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3)">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Playfair+Display:wght@400..700&display=swap">
 <link rel="stylesheet" href="interface/style.css"></head><body>
 <div id="heure" aria-hidden="true"></div>
 <div id="app">
-<main><section class="vue" id="achats" aria-label="Achats"></section><section class="vue" id="cave" aria-label="Cave"></section><section class="vue" id="gouts" aria-label="Goûts et statistiques"></section><section class="vue" id="reglages" aria-label="Réglages"></section><section class="vue" id="historique" aria-label="Historique d’achat"></section></main>
+<main><section class="vue" id="achats" aria-label="Achats"></section><section class="vue" id="cave" aria-label="Cave"></section><section class="vue" id="gouts" aria-label="Goûts et statistiques"></section><section class="vue" id="reglages" aria-label="Réglages"></section><section class="vue" id="criteres" aria-label="Critères d’achat"></section><section class="vue" id="restauration" aria-label="Restaurer une copie"></section><section class="vue" id="hie" aria-label="Relier à HIE"></section><section class="vue" id="historique" aria-label="Historique d’achat"></section></main>
 <button id="barre" class="off" data-a="liste"></button>
 <nav aria-label="Navigation">
 <button data-a="onglet" data-v="achats"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM8.500 8V6.500a3.500 3.500 0 017 0V8"/></svg>Achats</button>

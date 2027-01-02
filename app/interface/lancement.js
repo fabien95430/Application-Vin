@@ -3,11 +3,11 @@
 // Les ronds de la goutte sont une suite d'images calculées en 3D (docs/maquette/outils/ouverture) ; le bandeau, la goutte, les lettres et les ronds du toucher sont dessinés ici.
 window.LANCEMENT = (() => {
   // Image du verre, en points : sa taille, le haut du verre, la surface du vin, et là où tombe la goutte.
-  const IL = 460, IH = 1000, BORD = 387, VIN = 584.5, FILET = 241, COIN_RONDS = [110, 458], NR = 51, MILIEU = 229.7, RX = 106.5, RY = 17;
+  const IL = 460, IH = 1000, BORD = 387, VIN = 584.5, FILET = 229.7, COIN_RONDS = [110, 458], NR = 51, MILIEU = 229.7, RX = 106.5, RY = 17;
   // Instants, en secondes : début du bandeau, goutte dans le vin, attente du toucher ; puis, après le toucher, début du fondu et fin de tout.
   const DB = .3, IMPACT = 1.357, C0 = 2.5, FONDU = .7, FIN = 1.5;
   const el = document.getElementById('lance'), cv = el.querySelector('canvas'), ouvrir = el.querySelector('button'), mot = el.querySelector('label'), c = cv.getContext('2d');
-  const page = document.getElementById('cave'); let jeu = 0, plein, ronds, g, nom, redessine;
+  const page = document.getElementById('cave'); const voile = document.createElement('canvas'); let jeu = 0, plein, ronds, g, nom, redessine;
   const borne = x => Math.max(0, Math.min(1, x)), part = (t, a, b) => borne((t - a) / (b - a));
   const pose = x => 1 - (1 - x) ** 4, lisse = x => x * x * (3 - 2 * x), doux = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
 
@@ -34,17 +34,26 @@ window.LANCEMENT = (() => {
     const fond = page.querySelector('.cave-fond'), haut = titre.offsetTop, bas = fond.offsetTop - parseFloat(getComputedStyle(fond, '::before').bottom) - 1;
     const s = Math.max(w / IL, h / IH, (h - bas - 104) / (IH - BORD)), y0 = h - IH * s, dy = Math.max(0, Math.min(40 * s, IH * s - h, bas + 40 - y0 - BORD * s));
     g = { w, h, d, s, bas, haut, x: (w - IL * s) / 2, y: y0 + dy }; g.fx = g.x + FILET * s; g.bosse = Math.max(10, Math.min(68, g.y + BORD * s - 17 - 1.12 * bas));
+    g.sorti = 0; while (g.sorti < .4 && Math.min(bord(0, g.sorti), bord(w, g.sorti)) < 4) g.sorti += .01;
     cv.width = Math.round(w * d); cv.height = Math.round(h * d); c.imageSmoothingQuality = 'high';
     mot.style.top = bas - 30 + 'px';
     // La zone à toucher couvre le vin, avec un peu de marge.
     Object.assign(ouvrir.style, { left: g.x + (MILIEU - 117) * s + 'px', top: g.y + (VIN - 49) * s + 'px', width: 234 * s + 'px', height: 188 * s + 'px' });
-    el.style.backgroundSize = `auto ${IH * s}px`; el.style.backgroundPosition = `${g.x}px ${g.y}px`;
+    el.style.backgroundSize = `100% 110px, auto ${IH * s}px`; el.style.backgroundPosition = `0 0, ${g.x}px ${g.y}px`;
   }
   const place = (i, x = 0, y = 0) => c.drawImage(i, g.x + x * g.s, g.y + y * g.s, i.width / 2 * g.s, i.height / 2 * g.s);
 
+  /* iOS n'affiche qu'une couleur unie derrière l'heure. Au départ c'est celle du ciel, où se fond le haut de l'image : elle semble monter jusqu'en haut de l'écran.
+     Le bordeaux y vient en même temps et avec la même force que le bandeau, quand son bord est sorti sur toute la largeur : on ne voit qu'un seul bloc qui descend. */
+  const force = u => lisse(part(u, g.sorti, g.sorti + .16));
+  function ciel(t) {
+    const k = force(t - DB), z = [209, 207, 204].map((v, i) => Math.round(v + ([74, 14, 26][i] - v) * k)).join(); document.documentElement.style.setProperty('--zone', `rgb(${z})`);
+    const f = c.createLinearGradient(0, 0, 0, 110); f.addColorStop(0, '#d1cfcc'); f.addColorStop(1, 'rgba(209,207,204,0)'); c.fillStyle = f; c.fillRect(0, 0, g.w, 110);
+  }
+
   /* Le verre, immobile, puis les ronds de la goutte : 48 images par seconde. */
   function verre(t) {
-    const j = 1 + Math.floor((t - IMPACT) * 48); place(plein);
+    const j = 1 + Math.floor((t - IMPACT) * 48); place(plein); ciel(t);
     if (j > 0 && j <= NR) { const b = ronds.image(j); if (b) place(b, ...COIN_RONDS); }
   }
 
@@ -103,8 +112,11 @@ window.LANCEMENT = (() => {
   }
 
   function image(t) {
-    cv.style.opacity = 1; c.setTransform(g.d, 0, 0, g.d, 0, 0); verre(t); goutte(t); bandeau(t);
-    el.classList.toggle('nom', t > DB + .2); lettres(t);
+    cv.style.opacity = 1; c.setTransform(g.d, 0, 0, g.d, 0, 0); verre(t); goutte(t);
+    // Le bloc apparaît d'un seul tenant : l'image sans lui, posée par-dessus, s'efface.
+    const k = force(t - DB); if (k > 0 && k < 1) { voile.width = cv.width; voile.height = cv.height; voile.getContext('2d').drawImage(cv, 0, 0); }
+    if (k > 0) bandeau(t); if (k > 0 && k < 1) { c.globalAlpha = 1 - k; c.drawImage(voile, 0, 0, cv.width / g.d, cv.height / g.d); c.globalAlpha = 1; }
+    lettres(t);
   }
 
   // « suite » vient de la page : cave (elle s'ouvre sur la cave), prepare, prete, finie (la page prend la main).
