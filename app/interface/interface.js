@@ -178,7 +178,7 @@ function criteres() {
 }
 // Le formulaire n'est dessiné qu'à l'ouverture de la page : un autre changement n'efface pas l'adresse en cours de saisie.
 function lienHie() {
-  $('#hie').innerHTML = `${tete('Relier à HIE')}<p class="sous" style="margin-top:14px">Vos vins rangés et leur place sont envoyés à la maison à chaque changement. Ni les prix, ni vos notes de dégustation.</p>
+  $('#hie').innerHTML = `${tete('Relier à HIE')}<p class="sous" style="margin-top:14px">Vos vins rangés, leur fiche et leur place sont envoyés à la maison à chaque changement. Ni les prix, ni vos notes de dégustation.</p>
   <form id="fhie"><label for="hadr">Adresse donnée par HIE<input id="hadr" type="text" inputmode="url" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" value="${esc(H.etat().adresse || '')}"></label><p id="herr" role="alert" style="color:var(--vin);margin-top:12px"></p><button class="btn large" style="margin-top:12px">Envoyer ma cave</button></form>${H.etat().adresse ? '<button class="btn creux large" style="margin-top:10px" data-a="couperhie">Ne plus envoyer</button>' : ''}`;
 }
 function reglages() {

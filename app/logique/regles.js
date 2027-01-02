@@ -34,11 +34,11 @@ window.LOGIQUE = (() => {
       [/pomerol|saint-emilion|fronsac|castillon/, 'merlot'], [/medoc|pauillac|margaux|saint-julien|saint-estephe|graves|pessac/, 'cabernet'], [/cahors|madiran/, 'malbec'], [/cornas|cote-rotie|hermitage|saint-joseph/, 'syrah'], [/chinon|bourgueil|saumur/, 'cabernet'], [/beaujolais|morgon|brouilly|fleurie/, 'gamay'], [/bourgogne/, 'pinot'], [/bordeaux/, 'cabernet'], [/rhone|languedoc|roussillon|provence|corse/, 'grenache']],
     Blanc: [[/sauternes|barsac|monbazillac|cadillac|loupiac/, 'liquoreux'], [/sauvignon/, 'sauvignon'], [/chardonnay/, 'chardonnay'], [/riesling|gewurztraminer|pinot gris|sylvaner/, 'alsace'], [/sancerre|pouilly-fume|entre-deux-mers/, 'sauvignon'], [/bourgogne|chablis|macon|meursault/, 'chardonnay'], [/alsace/, 'alsace']] };
   const simple = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const plats = v => { const miens = String(v.plats || '').split(',').map(x => x.trim()).filter(Boolean); if (miens.length) return miens;
-    const regles = INDICES[v.couleur] || [], cepage = [...(v.cepages || [])].sort((a, b) => (b[1] || 0) - (a[1] || 0))[0]?.[0];
+  // Famille de style d'un vin : son cépage principal, sinon son appellation, sinon sa région. Rien si la fiche ne dit rien.
+  const style = v => { const regles = INDICES[v.couleur] || [], cepage = [...(v.cepages || [])].sort((a, b) => (b[1] || 0) - (a[1] || 0))[0]?.[0];
     // Les liquoreux d'abord : leur appellation compte plus que leur cépage.
-    const cle = (v.couleur === 'Blanc' && regles[0][0].test(simple(v.app)) && 'liquoreux') || [cepage, v.app, v.region].map(simple).map(t => t && regles.find(([r]) => r.test(t))?.[1]).find(Boolean);
-    return ACCORDS[cle || v.couleur] || ACCORDS.Rouge; };
+    return (v.couleur === 'Blanc' && regles[0][0].test(simple(v.app)) && 'liquoreux') || [cepage, v.app, v.region].map(simple).map(t => t && regles.find(([r]) => r.test(t))?.[1]).find(Boolean) || null; };
+  const plats = v => { const miens = String(v.plats || '').split(',').map(x => x.trim()).filter(Boolean); return miens.length ? miens : ACCORDS[style(v) || v.couleur] || ACCORDS.Rouge; };
   const compte = l => l.reduce((m, x) => (x && (m[x] = (m[x] || 0) + 1), m), {});
-  return { AXES, unitaire, motifsRejet, parNote, profil, ecart, ressemblance, phase, plats, compte };
+  return { AXES, unitaire, motifsRejet, parNote, profil, ecart, ressemblance, phase, style, plats, compte };
 })();
